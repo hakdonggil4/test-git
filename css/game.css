@@ -706,7 +706,7 @@
 
 #pows .sq {
   position: relative;
-  width: min(100%, 55dvh);
+  width: min(84%, 48dvh);
   aspect-ratio: 1;
   margin: 0 auto;
   border-radius: 24px;
@@ -733,6 +733,9 @@
 }
 #pows .sq .tip {
   fill: var(--accent);
+}
+#pows .sq:not(.on) .tr {
+  display: none;
 }
 #pows .sq[data-k='cut'] .tr {
   stroke: #fff;
