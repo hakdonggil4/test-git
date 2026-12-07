@@ -13,6 +13,7 @@ export const mk = (tag, attrs, parent) => {
   parent?.append(e);
   return e;
 };
+const zl = (y, t) => `<text transform="translate(${-W2 + 0.3} ${y}) scale(.01)">${t}</text>`;
 svg.innerHTML = `
 <defs>
   <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3478f6"/><stop offset=".5" stop-color="#2a63d8"/><stop offset="1" stop-color="#3478f6"/></linearGradient>
@@ -25,8 +26,8 @@ svg.innerHTML = `
 <rect class="kitchen" x="${-W2}" y="${-KL}" width="${2 * W2}" height="${2 * KL}"/>
 <path class="lines" d="M${-W2} ${-L2}H${W2}V${L2}H${-W2}Z M${-W2} ${-KL}H${W2} M${-W2} ${KL}H${W2} M0 ${KL}V${L2} M0 ${-KL}V${-L2}"/>
 <rect id="zone" style="display:none"/>
-<g id="zoneMid" style="display:none"><line x1="${-W2}" y1="${MID}" x2="${W2}" y2="${MID}"/><text x="${-W2 + 0.3}" y="${(KL + MID) / 2}">앞</text><text x="${-W2 + 0.3}" y="${(MID + L2) / 2}">뒤</text></g>
-<g id="zoneOpp" style="display:none"><line x1="${-W2}" y1="-4.5" x2="${W2}" y2="-4.5"/><text x="${-W2 + 0.3}" y="${-KL / 2}">키친</text><text x="${-W2 + 0.3}" y="${-(KL + 4.5) / 2}">앞</text><text x="${-W2 + 0.3}" y="${-(4.5 + L2) / 2}">뒤</text></g>
+<g id="zoneMid" style="display:none"><line x1="${-W2}" y1="${MID}" x2="${W2}" y2="${MID}"/>${zl((KL + MID) / 2, '앞')}${zl((MID + L2) / 2, '뒤')}</g>
+<g id="zoneOpp" style="display:none"><line x1="${-W2}" y1="-4.5" x2="${W2}" y2="-4.5"/>${zl(-KL / 2, '키친')}${zl(-(KL + 4.5) / 2, '앞')}${zl(-(4.5 + L2) / 2, '뒤')}</g>
 <g id="marks"></g>
 <rect class="netsh" x="-3.35" y="0" width="6.7" height=".12"/>
 <path class="netbg" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/><path class="mesh" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/>

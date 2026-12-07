@@ -107,9 +107,9 @@
   stroke-dasharray: 0.18 0.14;
 }
 #court :is(#zoneMid, #zoneOpp) text {
-  fill: #fff;
-  font-size: 0.42px;
-  font-weight: 800;
+  fill: rgba(255, 255, 255, 0.5);
+  font-size: 42px;
+  font-weight: 700;
   dominant-baseline: middle;
 }
 #hud.tut #top {
