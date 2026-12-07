@@ -2,7 +2,7 @@
 
 코트에서 14번 공을 치면, 고른 샷으로 32유형 중 내 유형과 어울리는 패들을 알려 줘요.
 
-https://hakdonggil4.github.io/pickle/
+https://hakdonggil4.github.io/test-git/
 
 ## 구조
 

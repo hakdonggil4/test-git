@@ -26,6 +26,7 @@ svg.innerHTML = `
 <path class="lines" d="M${-W2} ${-L2}H${W2}V${L2}H${-W2}Z M${-W2} ${-KL}H${W2} M${-W2} ${KL}H${W2} M0 ${KL}V${L2} M0 ${-KL}V${-L2}"/>
 <rect id="zone" style="display:none"/>
 <g id="zoneMid" style="display:none"><line x1="${-W2}" y1="${MID}" x2="${W2}" y2="${MID}"/><text x="${-W2 + 0.3}" y="${(KL + MID) / 2}">앞</text><text x="${-W2 + 0.3}" y="${(MID + L2) / 2}">뒤</text></g>
+<g id="zoneOpp" style="display:none"><line x1="${-W2}" y1="-4.5" x2="${W2}" y2="-4.5"/><text x="${-W2 + 0.3}" y="${-KL / 2}">키친</text><text x="${-W2 + 0.3}" y="${-(KL + 4.5) / 2}">앞</text><text x="${-W2 + 0.3}" y="${-(4.5 + L2) / 2}">뒤</text></g>
 <g id="marks"></g>
 <rect class="netsh" x="-3.35" y="0" width="6.7" height=".12"/>
 <path class="netbg" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/><path class="mesh" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/>
@@ -228,7 +229,8 @@ export function arcPos(a, b, h, k, via) {
 export const trajEl = $('#traj', svg),
   markEl = $('#aimMark', svg),
   zoneEl = $('#zone', svg),
-  midEl = $('#zoneMid', svg);
+  midEl = $('#zoneMid', svg),
+  oppEl = $('#zoneOpp', svg);
 export function showZone(kind) {
   const [x, y, width, height] =
     kind === 'serve'
@@ -240,6 +242,7 @@ export function showZone(kind) {
   zoneEl.setAttribute('class', kind === 'move' ? 'move' : '');
   zoneEl.style.display = '';
   midEl.style.display = kind === 'move' ? '' : 'none';
+  oppEl.style.display = kind === 'move' ? 'none' : '';
 }
 export function drawTraj(a, b, via) {
   const pt = (p) => `${p.x.toFixed(3)} ${(p.z - p.y * HK).toFixed(3)}`;

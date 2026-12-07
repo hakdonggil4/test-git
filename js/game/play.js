@@ -155,7 +155,8 @@ function aimAt(p, up) {
 const LV_SUB = { hands: ['막기', '맞받기'], lob: ['튀긴 뒤', '오버헤드'] };
 const TUTOR = 3,
   WEAK = 0.25,
-  HARD = 0.7;
+  HARD = 0.7,
+  LONG = 0.6;
 let curDec = null,
   swipe = null,
   tut = null;
@@ -172,7 +173,7 @@ function preview(p, c) {
   trajEl.classList.remove('over');
 }
 function showPad() {
-  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/><circle class="tip" r="0"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
+  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="sqClip"><rect width="100" height="100" rx="8"/></clipPath><path class="cross" d="M50 0V100M0 50H100"/><circle class="lim" r="${LONG * 100}" clip-path="url(#sqClip)"/><line class="tr"/><circle class="tip" r="0"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
   if (aim && phase === 'aim') preview(WEAK, false);
 }
 function readSwipe(e) {
@@ -181,14 +182,14 @@ function readSwipe(e) {
     y = (e.clientY - r.top) / r.height,
     len = Math.hypot(x - x0, y - y0),
     cut = y > y0,
-    lock = cut && len >= 0.5 && cutLock(curDec);
+    lock = cut && len >= LONG && cutLock(curDec);
   return {
     x,
     y,
     len,
     cut,
     lock,
-    p: len >= 0.5 && !lock ? HARD : WEAK,
+    p: len >= LONG && !lock ? HARD : WEAK,
     ok: len >= 0.12 && Math.abs(y - y0) >= len * 0.3,
   };
 }
@@ -207,6 +208,7 @@ function drawSwipe(s) {
   tip.setAttribute('cy', u(s.y));
   tip.setAttribute('r', 5);
   sq.dataset.k = s.ok ? (s.cut ? 'cut' : 'drive') : '';
+  sq.classList.toggle('hard', s.ok && s.p >= 0.5);
   if (!s.ok) {
     setHint(s.len < 0.12 ? stepHint() : '대각선으로 밀어요');
     return;
@@ -239,7 +241,10 @@ powsEl.addEventListener('pointerdown', (e) => {
     return;
   }
   const r = sq.getBoundingClientRect();
-  swipe = { r, x0: (e.clientX - r.left) / r.width, y0: (e.clientY - r.top) / r.height };
+  swipe = { r, id: e.pointerId, x0: (e.clientX - r.left) / r.width, y0: (e.clientY - r.top) / r.height };
+  const lim = $('.lim', sq);
+  lim.setAttribute('cx', (swipe.x0 * 100).toFixed(1));
+  lim.setAttribute('cy', (swipe.y0 * 100).toFixed(1));
   sq.classList.add('on');
   try {
     sq.setPointerCapture(e.pointerId);
@@ -249,16 +254,16 @@ powsEl.addEventListener('pointerdown', (e) => {
 addEventListener(
   'pointermove',
   (e) => {
-    if (swipe) {
+    if (swipe?.id === e.pointerId) {
       e.preventDefault();
-      drawSwipe(readSwipe(e));
+      drawSwipe((swipe.s = readSwipe(e)));
     }
   },
   { passive: false },
 );
 addEventListener('pointerup', (e) => {
-  if (!swipe) return;
-  const s = readSwipe(e);
+  if (swipe?.id !== e.pointerId) return;
+  const s = swipe.s?.ok ? swipe.s : readSwipe(e);
   swipe = null;
   if (phase !== 'aim') return;
   if (s.ok) return fire(s.p, s.cut);
@@ -266,8 +271,8 @@ addEventListener('pointerup', (e) => {
   setHint(s.len < 0.12 ? '손가락으로 밀어서 쳐요' : '대각선으로 밀어 주세요', true);
   buzz(10);
 });
-addEventListener('pointercancel', () => {
-  if (!swipe) return;
+addEventListener('pointercancel', (e) => {
+  if (swipe?.id !== e.pointerId) return;
   swipe = null;
   showPad();
 });
