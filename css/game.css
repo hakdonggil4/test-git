@@ -734,16 +734,6 @@
 #pows .sq .tip {
   fill: var(--accent);
 }
-#pows .sq .lim {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 0.8;
-  stroke-dasharray: 2 2.5;
-}
-#pows .sq.hard .lim {
-  stroke: var(--accent);
-}
-#pows .sq:not(.on) .lim,
 #pows .sq:not(.on) .tr {
   display: none;
 }

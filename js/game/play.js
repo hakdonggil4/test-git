@@ -173,7 +173,7 @@ function preview(p, c) {
   trajEl.classList.remove('over');
 }
 function showPad() {
-  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="sqClip"><rect width="100" height="100" rx="8"/></clipPath><path class="cross" d="M50 0V100M0 50H100"/><circle class="lim" r="${LONG * 100}" clip-path="url(#sqClip)"/><line class="tr"/><circle class="tip" r="0"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
+  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/><circle class="tip" r="0"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
   if (aim && phase === 'aim') preview(WEAK, false);
 }
 function readSwipe(e) {
@@ -208,7 +208,6 @@ function drawSwipe(s) {
   tip.setAttribute('cy', u(s.y));
   tip.setAttribute('r', 5);
   sq.dataset.k = s.ok ? (s.cut ? 'cut' : 'drive') : '';
-  sq.classList.toggle('hard', s.ok && s.p >= 0.5);
   if (!s.ok) {
     setHint(s.len < 0.12 ? stepHint() : '대각선으로 밀어요');
     return;
@@ -242,9 +241,6 @@ powsEl.addEventListener('pointerdown', (e) => {
   }
   const r = sq.getBoundingClientRect();
   swipe = { r, id: e.pointerId, x0: (e.clientX - r.left) / r.width, y0: (e.clientY - r.top) / r.height };
-  const lim = $('.lim', sq);
-  lim.setAttribute('cx', (swipe.x0 * 100).toFixed(1));
-  lim.setAttribute('cy', (swipe.y0 * 100).toFixed(1));
   sq.classList.add('on');
   try {
     sq.setPointerCapture(e.pointerId);
@@ -577,10 +573,10 @@ async function doShot(dec, i) {
   if (pop) tags.push('pop');
   add(shotPts(p, c), mult);
   for (const t of tags) add((dec.kind === 'serve' ? SERVE_PTS : TAG_PTS)[t] || {}, mult);
-  if (dec.scene === 'lob') add(p >= 0.5 ? { L: 1, N: 1 } : { H: 1, B: 1 });
+  if (dec.scene === 'lob') add(p >= 0.5 ? { L: 2 } : { W: 2 });
   if (CR.hits === 2) add(p < 0.5 ? { N: 1 } : { B: 1 });
-  if (dec.scene === 'wide')
-    add(atp ? { S: 1 } : aim.x < 0 && tags.includes('kitchen') ? { L: 2 } : { W: 1, H: 1 });
+  if (dec.scene === 'wide') add(atp || aim.x < 0 ? { L: 2 } : { W: 2 });
+  if (dec.mult) add(Math.abs(aim.x) >= W2 - 1 ? { L: 2 } : { W: 2 }, mult);
   S.shots.push(shot);
   S.taps.push({ x: aim.x, z: aim.z });
   if (dec.kind !== 'serve') S.shotTags.push(tags);
@@ -615,7 +611,7 @@ async function doHands(dec) {
     block = p < 0.5;
   const body = aim.body >= 0 || opp.some((o) => Math.hypot(aim.x - o[0], aim.z - o[1]) < 0.6);
   if (block) add({ H: 2 });
-  else add(body ? { Q: 2, D: 1, W: 1 } : { Q: 2, W: 1 });
+  else add(body ? { Q: 2, D: 1 } : { Q: 2 });
   add({ [c ? 'S' : 'F']: 1 });
   S.hands.push(block ? 'block' : 'counter');
   const pop = isPop(dec, aim, p, c),

@@ -14,19 +14,13 @@ export const add = (pts, mult = 1) => {
   for (const [k, v] of Object.entries(pts)) S.score[k] += v * mult;
 };
 export const TAG_PTS = {
-  kitchen: { K: 2 },
+  kitchen: { K: 1 },
   deep: { D: 1 },
   body: { D: 1, Q: 1 },
-  feet: { F: 1 },
-  gap: { F: 1 },
-  line: { F: 1 },
-  lob: { S: 1, L: 1 },
 };
 export const SERVE_PTS = {
   deepCenter: { K: 1 },
   body: { D: 1, Q: 1 },
-  backhand: { F: 2 },
-  shortAngle: { S: 2 },
 };
 
 export const shotPts = (p, cut) => ({ [p >= 0.5 ? 'D' : 'K']: 1, [cut ? 'S' : 'F']: 1 });
