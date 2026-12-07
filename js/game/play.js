@@ -222,9 +222,9 @@ function drawSwipe(s) {
   setHint([`${hard ? '강하게' : '약하게'} ${s.cut ? '커트' : '드라이브'}`, note].filter(Boolean).join(' · '));
   preview(s.p, s.cut);
 }
+const shotToast = (p, cut) => toast(`${p >= 0.5 ? '강하게' : '약하게'} ${cut ? '커트' : '드라이브'}!`, '', 800);
 function fire(p, cut) {
   $('.sq', powsEl)?.classList.add('fire');
-  toast(`${p >= 0.5 ? '강하게' : '약하게'} ${cut ? '커트' : '드라이브'}!`, '', 800);
   buzz(15);
   setAng(PL.me, (15 + 65 * p) * sgn(PL.me));
   onFire?.({ p, cut });
@@ -588,6 +588,7 @@ async function doShot(dec, i) {
   B.held = null;
   await follow(PL.me);
   impact(p >= 0.5, B);
+  shotToast(p, c);
   addHit(PL.me, CR);
   camTo(REG.full, 800);
   const to = pop ? popTo(aim, CR.hits) : aim,
@@ -619,6 +620,7 @@ async function doHands(dec) {
   B.held = null;
   await swing(PL.me);
   impact(!block, B);
+  shotToast(p, c);
   addHit(PL.me, CR);
   const to = pop ? popTo(aim, CR.hits) : aim,
     f = flight(dec, to, p, c, pop);
@@ -818,6 +820,7 @@ async function tutorial() {
     hideBottom();
     await follow(me);
     impact(r.p >= 0.5, B);
+    shotToast(r.p, r.cut);
     const tags = classify(aim.x, aim.z, aim.body, TUT, shotOf(r.p, r.cut), oppPos());
     await myFly(aim, flight(TUT, aim, r.p, r.cut, false, tags, false));
     await toast(st.done[0], st.done[1], 1100, 'good');
