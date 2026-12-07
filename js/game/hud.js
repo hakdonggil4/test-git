@@ -20,7 +20,6 @@ export function hideBottom() {
   zoneEl.style.display = midEl.style.display = 'none';
   shots.hidden = true;
   setHint('');
-  shots.classList.remove('off');
 }
 let toastId = 0;
 export async function toast(main, sub, ms = 1000, tone = '') {

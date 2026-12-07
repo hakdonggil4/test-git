@@ -706,7 +706,7 @@
 
 #pows .sq {
   position: relative;
-  width: clamp(160px, 30dvh, 250px);
+  width: min(100%, 55dvh);
   aspect-ratio: 1;
   margin: 0 auto;
   border-radius: 24px;
@@ -743,16 +743,16 @@
 #pows .sq .tl,
 #pows .sq .bl {
   position: absolute;
-  left: 12px;
-  font-size: 13px;
+  left: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--text2);
 }
 #pows .sq .tl {
-  top: 10px;
+  top: 14px;
 }
 #pows .sq .bl {
-  bottom: 10px;
+  bottom: 14px;
 }
 #pows .ghost {
   position: absolute;
@@ -869,10 +869,6 @@
       var(--glass-shadow),
       0 0 0 20px rgba(198, 255, 26, 0);
   }
-}
-#shots.off > * {
-  opacity: 0.42;
-  filter: saturate(0.3);
 }
 #hud .flash {
   position: absolute;

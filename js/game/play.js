@@ -140,7 +140,10 @@ function aimAt(p, up) {
   if (phase === 'aim') {
     showPad();
     if (up) {
-      shots.classList.remove('off');
+      if (shots.hidden) {
+        shots.hidden = false;
+        camTo(aimReg(), 350);
+      }
       setHint(stepHint());
     }
   }
@@ -542,11 +545,6 @@ async function runDecision(i) {
   await Promise.race([wait(dec.mult ? 1500 : 1000), nextTap()]);
   resetSpeed();
   await dockQ();
-  if (dec.kind !== 'move') {
-    shots.hidden = false;
-    shots.classList.add('off');
-    showPad();
-  }
   setHint(i === TUTOR ? '이제부터는 공이 떠도 미리 알려 주지 않아요' : HINT[dec.kind]);
   turnEl.classList.add('mini');
   await camTo(reg(), 450);
@@ -796,9 +794,6 @@ async function tutorial() {
     tut = { hint: st.hint, demo: st.demo };
     phase = 'aim';
     showZone('shot');
-    shots.hidden = false;
-    shots.classList.add('off');
-    showPad();
     setHint('먼저 상대 코트를 탭해서 보낼 곳을 정해요');
     await camTo(aimReg(), 450);
     let r;
