@@ -241,9 +241,12 @@ export function showZone(kind) {
   zoneEl.style.display = '';
   midEl.style.display = kind === 'move' ? '' : 'none';
 }
-export function drawTraj(a, b) {
+export function drawTraj(a, b, via) {
   const pt = (p) => `${p.x.toFixed(3)} ${(p.z - p.y * HK).toFixed(3)}`;
-  trajEl.setAttribute('d', `M${pt(a)}L${pt(b)}`);
+  trajEl.setAttribute(
+    'd',
+    via ? `M${pt(a)}Q${pt({ ...via, y: (a.y + b.y) / 2 })} ${pt(b)}` : `M${pt(a)}L${pt(b)}`,
+  );
   trajEl.style.display = '';
 }
 export let markId = 0;

@@ -68,7 +68,12 @@ export const flight = (dec, a, p, cut, pop, tags, atp, from = B) => {
   return atp ? f : { ...f, h: overNet(from, { x: a.x, y: f.y ?? 0.09, z: a.z }, f.h) };
 };
 function flight0(dec, a, p, cut, pop, tags, atp, from) {
-  const curve = cut ? { x: (from.x + a.x) / 2 + (p < 0.5 ? 0.7 : -0.5), z: (from.z + a.z) / 2 } : null;
+  const curve = cut
+    ? {
+        x: (from.x + a.x) / 2 + Math.hypot(a.x - from.x, a.z - from.z) * (p < 0.5 ? 0.2 : 0.15),
+        z: (from.z + a.z) / 2,
+      }
+    : null;
   if (pop) return { h: 1.6, ms: 1400 };
   if (dec.kind === 'hands')
     return p < 0.5
@@ -76,7 +81,7 @@ function flight0(dec, a, p, cut, pop, tags, atp, from) {
       : { h: 0.1, ms: Math.round(560 - 200 * p), y: 1.0, via: curve };
   if (atp) return { h: 0.1, ms: 900, via: { x: 4.3, z: -0.2 } };
   if (dec.scene === 'lob' && p >= 0.5) return { h: 0.3, ms: 650 };
-  if (tags.includes('lob')) return { h: 4.2, ms: 1800 };
+  if (tags.includes('lob')) return { h: 4.2, ms: 1800, via: curve };
   return {
     h: dec.kind === 'serve' ? 1.7 - 0.5 * p : 1.1 - 0.75 * p,
     ms: Math.round(1250 - 550 * p),

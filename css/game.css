@@ -770,6 +770,50 @@
 #pows .ghost.cut {
   animation-name: gCut;
 }
+#pows .ghost.driveS {
+  animation-name: gDriveS;
+}
+#pows .ghost.cutL {
+  animation-name: gCutL;
+}
+@keyframes gDriveS {
+  0% {
+    left: 82%;
+    top: 82%;
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    left: 62%;
+    top: 62%;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes gCutL {
+  0% {
+    left: 82%;
+    top: 18%;
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    left: 18%;
+    top: 82%;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 #pows .sq.on .ghost {
   display: none;
 }

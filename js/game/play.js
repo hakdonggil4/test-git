@@ -165,7 +165,7 @@ function preview(p, c) {
     from = dec.scene ? runSpot(dec, p, atp).hit : B;
   const tags = classify(aim.x, aim.z, aim.body, dec, shotOf(p, c), oppPos()),
     f = flight(dec, aim, p, c, false, tags, atp, from);
-  drawTraj(from, { x: aim.x, y: f.y ?? 0.09, z: aim.z });
+  drawTraj(from, { x: aim.x, y: f.y ?? 0.09, z: aim.z }, f.via);
   trajEl.classList.remove('over');
 }
 function showPad() {
@@ -360,8 +360,8 @@ async function myFly(to, { h = 1, ms = 1100, via = null, y = 0.09 } = {}, rcv = 
   const land = y < 0.2 || to.z > -KL,
     a = { x: B.x, y: B.y, z: B.z },
     b = { x: to.x, y: land ? 0.09 : y, z: land ? to.z : Math.min(to.z, -KL - 0.05) },
-    dx = b.x - a.x,
-    dz = b.z - a.z,
+    dx = b.x - (via || a).x,
+    dz = b.z - (via || a).z,
     n = Math.hypot(dx, dz) || 1,
     c = land ? { x: b.x + (dx / n) * 0.9, z: b.z + (dz / n) * 0.9 } : b,
     o =
@@ -757,11 +757,25 @@ const TUT_STEPS = [
     done: ['좋아요!', '길게 밀면 강하게 쳐요'],
   },
   {
+    cut: false,
+    hard: false,
+    demo: 'driveS',
+    hint: '이번엔 같은 방향으로 짧게 밀어요. 약하게 드라이브!',
+    done: ['좋아요!', '짧게 밀면 약하게 쳐요'],
+  },
+  {
+    cut: true,
+    hard: true,
+    demo: 'cutL',
+    hint: '오른쪽 위에서 왼쪽 아래로 길게 밀어요. 강하게 커트!',
+    done: ['공이 휘었죠?', '커트는 옆으로 휘어서 가요'],
+  },
+  {
     cut: true,
     hard: false,
     demo: 'cut',
-    hint: '오른쪽 위에서 왼쪽 아래로 짧게 밀어요. 약하게 커트!',
-    done: ['준비 끝!', '이제 경기를 시작해요'],
+    hint: '같은 방향으로 짧게 밀어요. 약하게 커트!',
+    done: ['준비 끝!', '약한 커트는 더 크게 휘어요. 이제 경기를 시작해요'],
   },
 ];
 async function tutorial() {
@@ -809,7 +823,8 @@ async function tutorial() {
     hideBottom();
     await follow(me);
     impact(r.p >= 0.5, B);
-    await myFly(aim, flight(TUT, aim, r.p, r.cut, false, [], false));
+    const tags = classify(aim.x, aim.z, aim.body, TUT, shotOf(r.p, r.cut), oppPos());
+    await myFly(aim, flight(TUT, aim, r.p, r.cut, false, tags, false));
     await toast(st.done[0], st.done[1], 1100, 'good');
   }
   tut = null;
