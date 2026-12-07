@@ -706,7 +706,7 @@
 
 #pows .sq {
   position: relative;
-  width: min(100%, 250px);
+  width: clamp(160px, 30dvh, 250px);
   aspect-ratio: 1;
   margin: 0 auto;
   border-radius: 24px;

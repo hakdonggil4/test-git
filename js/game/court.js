@@ -276,8 +276,9 @@ function insets() {
   if (!hud.hidden) {
     const t = $('#turn').hidden ? $('#board') : $('#turn');
     top = t.getBoundingClientRect().bottom - r.top + 10;
-    const vis = [...$('#bottom').children].filter((e) => !e.hidden);
-    if (vis.length) bot = r.bottom - Math.min(...vis.map((e) => e.getBoundingClientRect().top)) + 10;
+    const vis = [...$('#bottom').children].filter((e) => !e.hidden),
+      base = vis.find((e) => e.id === 'shots') || vis[0];
+    if (base) bot = r.bottom - base.getBoundingClientRect().top + 10;
   }
   return { W: r.width, H: r.height, top, bot };
 }
@@ -301,7 +302,7 @@ export function camTo(reg, ms = 650) {
     applyVB();
   });
 }
-export const aimReg = () => [-3.45, -7.75, Math.max(3.45, B.x + 0.6), 0.7];
+export const aimReg = () => [-3.3, -7.75, Math.max(3.3, B.x + 0.6), 0.7];
 addEventListener('resize', () => {
   Object.assign(vb, fitVB(camReg));
   applyVB();
