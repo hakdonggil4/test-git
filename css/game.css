@@ -101,6 +101,20 @@
   stroke-linejoin: round;
   animation: zone 1.1s ease-in-out infinite alternate;
 }
+#court #zoneMid line {
+  stroke: #fff;
+  stroke-width: 0.05;
+  stroke-dasharray: 0.18 0.14;
+}
+#court #zoneMid text {
+  fill: #fff;
+  font-size: 0.42px;
+  font-weight: 800;
+  dominant-baseline: middle;
+}
+#hud.tut #top {
+  visibility: hidden;
+}
 #court #zone.move {
   fill: rgba(255, 255, 255, 0.34);
   stroke: #fff;
@@ -148,7 +162,7 @@
 #turn,
 #bottom > *,
 #bottom button,
-#pows .track {
+#pows .sq {
   pointer-events: auto;
 }
 #hud {
@@ -689,122 +703,113 @@
   flex-direction: column;
   gap: 8px;
 }
-#pows .spin {
-  display: flex;
-  gap: 8px;
-}
-#pows .spin button {
-  flex: 1;
-  min-height: 46px;
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-#pows .spin .on {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-#pows .spin .on small {
-  color: rgba(0, 0, 0, 0.62);
-}
-#pows b {
-  font-size: 20px;
-  font-weight: 900;
-}
-#pows small {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text2);
-}
 
-#pows .pw {
-  border-radius: 18px;
-  padding: 10px 12px 8px;
-}
-#pows .pw.wait {
-  opacity: 0.38;
-}
-#pows .pwtop {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 2px 8px;
-}
-#pows .track {
+#pows .sq {
   position: relative;
-  height: 44px;
-  border-radius: 22px;
-  overflow: hidden;
+  width: min(100%, 250px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 24px;
   touch-action: none;
   cursor: pointer;
-  background:
-    linear-gradient(
-      90deg,
-      transparent calc(33.33% - 1px),
-      rgba(255, 255, 255, 0.3) 0 calc(33.33% + 1px),
-      transparent 0 calc(66.67% - 1px),
-      rgba(255, 255, 255, 0.3) 0 calc(66.67% + 1px),
-      transparent 0
-    ),
-    rgba(255, 255, 255, 0.1);
 }
-#pows .track .fill {
+#pows .sq svg {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(var(--v) * 100%);
-  background: linear-gradient(90deg, rgba(198, 255, 26, 0.3), var(--accent));
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-#pows .track .knob {
+#pows .sq .cross {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.38);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 3;
+}
+#pows .sq .tr {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+#pows .sq .tip {
+  fill: var(--accent);
+}
+#pows .sq[data-k='cut'] .tr {
+  stroke: #fff;
+}
+#pows .sq[data-k='cut'] .tip {
+  fill: #fff;
+}
+#pows .sq .tl,
+#pows .sq .bl {
   position: absolute;
-  top: 4px;
-  left: calc(var(--v) * 100%);
-  width: 36px;
-  height: 36px;
-  margin-left: -18px;
+  left: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text2);
+}
+#pows .sq .tl {
+  top: 10px;
+}
+#pows .sq .bl {
+  bottom: 10px;
+}
+#pows .ghost {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.18);
+  animation: 1.7s var(--ease) infinite;
 }
-#pows .track:not(.on) .fill,
-#pows .track:not(.on) .knob {
+#pows .ghost.drive {
+  animation-name: gDrive;
+}
+#pows .ghost.cut {
+  animation-name: gCut;
+}
+#pows .sq.on .ghost {
   display: none;
 }
-#pows .track .pop {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0 5px, transparent 5px 10px);
+@keyframes gDrive {
+  0% {
+    left: 82%;
+    top: 82%;
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    left: 18%;
+    top: 18%;
+  }
+  100% {
+    opacity: 0;
+  }
 }
-#pows .track .lk {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 66.67%;
-  right: 0;
-  display: grid;
-  place-items: center;
-  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.55) 0 6px, rgba(0, 0, 0, 0.35) 6px 12px);
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--text2);
-}
-#pows .track .lk.cut {
-  left: 33.33%;
-}
-#pows .ticks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: 5px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--text2);
+@keyframes gCut {
+  0% {
+    left: 82%;
+    top: 18%;
+    opacity: 0;
+  }
+  15%,
+  70% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    left: 62%;
+    top: 38%;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 #pows .fire {
   animation: fire 0.4s var(--ease);

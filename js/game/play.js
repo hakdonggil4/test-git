@@ -3,6 +3,7 @@ import {
   HK,
   KL,
   L2,
+  MID,
   PL,
   PS,
   REG,
@@ -54,7 +55,6 @@ import {
 } from './hud.js';
 import { DEC, HINT, RALLIES, formation } from './scenario.js';
 import {
-  NET,
   S,
   SERVE_PTS,
   TAG_PTS,
@@ -71,11 +71,10 @@ import {
   validShot,
 } from './scoring.js';
 import { showReport } from '../result/report.js';
-import { $, $$, buzz, easeOut, hud, nextTap, resetSpeed, skipTap, sleep, tween, wait } from '../util.js';
+import { $, buzz, easeOut, hud, nextTap, resetSpeed, skipTap, sleep, tween, wait } from '../util.js';
 
 export let phase = null,
   aim = null,
-  spin = null,
   onAim = null,
   onFire = null,
   cur = 0,
@@ -104,7 +103,7 @@ hud.addEventListener('pointerdown', (e) => {
 });
 
 function aimAt(p, up) {
-  const dec = DEC[cur];
+  const dec = curDec;
   if (phase === 'move') {
     const ok = p.z >= KL && p.z <= L2 && Math.abs(p.x) <= W2;
     if (!ok) {
@@ -139,7 +138,7 @@ function aimAt(p, up) {
   aim = p;
   showMark(p.x, p.z, 'aim', !up);
   if (phase === 'aim') {
-    showPower();
+    showPad();
     if (up) {
       shots.classList.remove('off');
       setHint(stepHint());
@@ -150,26 +149,18 @@ function aimAt(p, up) {
   }
 }
 
-const ZONE = ['약', '중', '강'],
-  toP = (v) => (v < 1 / 3 ? v * 1.5 : 0.5 + (v - 1 / 3) * 0.75);
-const LV_SUB = { hands: ['막기', '맞받기', '세게 맞받기'], lob: ['튀긴 뒤', '오버헤드'] };
-const TUTOR = 3;
+const LV_SUB = { hands: ['막기', '맞받기'], lob: ['튀긴 뒤', '오버헤드'] };
+const TUTOR = 3,
+  WEAK = 0.25,
+  HARD = 0.7;
+let curDec = null,
+  swipe = null,
+  tut = null;
 
-const netLock = (dec, a, p) =>
-  p >= 0.75 && dec.kind !== 'serve' && !isATP(dec, a, p) && contactH(dec, p) < NET && B.z < 4.5;
-
-const cutLock = (dec) => spin === true && dec.kind !== 'serve' && contactH(dec, 0.5) >= 1.5;
-let pw = null,
-  drag = null;
-function stepHint() {
-  if (spin == null) return `어떻게 칠까요? 직선이나 커트를 골라요`;
-  if (cutLock(DEC[cur])) return `높은 공은 커트로 내리칠 수 없어요. 약만 돼요`;
-  if (aim && netLock(DEC[cur], aim, 1)) return `낮은 공이라 강은 네트에 걸려요`;
-  return `얼마나 세게 칠까요? 밀다가 놓으면 쳐요${cur < TUTOR ? '. 빗금은 공이 떠요' : ''}`;
-}
-function preview(p) {
-  const dec = DEC[cur],
-    c = !!spin,
+const cutLock = (dec) => dec.kind !== 'serve' && contactH(dec, 0.5) >= 1.5;
+const stepHint = () => tut?.hint || '상자를 밀어서 쳐요. 짧게 밀면 약하게, 길게 밀면 강하게';
+function preview(p, c) {
+  const dec = curDec,
     atp = isATP(dec, aim, p),
     from = dec.scene ? runSpot(dec, p, atp).hit : B;
   const tags = classify(aim.x, aim.z, aim.body, dec, shotOf(p, c), oppPos()),
@@ -177,158 +168,119 @@ function preview(p) {
   drawTraj(from, { x: aim.x, y: f.y ?? 0.09, z: aim.z });
   trajEl.classList.remove('over');
 }
-function showPower() {
-  const dec = DEC[cur],
-    cl = !!aim && cutLock(dec),
-    lock = !!aim && netLock(dec, aim, 1),
-    tutor = cur < TUTOR && !!aim && spin != null;
-  let popAt = 1;
-  if (tutor)
-    for (let v = 0; v <= 1; v += 0.02) {
-      const p = toP(v);
-      if (!isATP(dec, aim, p) && isPop(dec, aim, p, spin)) {
-        popAt = v;
-        break;
-      }
-    }
-  pw = null;
-  const spinRow = [
-    [false, '직선', '플랫'],
-    [true, '커트', '깎아 치기'],
-  ]
-    .map(
-      ([c, lb, s]) =>
-        `<button type="button" class="glass${spin === c ? ' on' : ''}" data-cut="${+c}" aria-pressed="${spin === c}"><b>${lb}</b><small>${s}</small></button>`,
-    )
-    .join('');
-  powsEl.innerHTML = `<div class="spin">${spinRow}</div>
-    <div class="pw glass${spin == null ? ' wait' : ''}"><div class="pwtop"><b>세기</b><small>밀다가 놓으면 바로 쳐요</small></div>
-    <div class="track" style="--v:0">${tutor && popAt < (cl ? 1 / 3 : lock ? 2 / 3 : 1) ? `<span class="pop" style="left:${(popAt * 100).toFixed(1)}%"></span>` : ''}${cl ? '<span class="lk cut">커트는 내리칠 수 없어요</span>' : lock ? '<span class="lk">네트</span>' : ''}<i class="fill"></i><i class="knob"></i></div>
-    <div class="ticks"><span>약</span><span>중</span><span>강</span></div></div>`;
-  if (aim && phase === 'aim') preview(cl ? 0.25 : 0.5);
+function showPad() {
+  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/><circle class="tip" r="0"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
+  if (aim && phase === 'aim') preview(WEAK, false);
 }
-function slide(t, e) {
-  const dec = DEC[cur],
-    r = t.getBoundingClientRect(),
-    cl = cutLock(dec),
-    max = cl ? 0.32 : netLock(dec, aim, 1) ? 0.66 : 1;
-  let v = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  const capped = v > max;
-  if (capped) v = max;
-  pw = v;
-  t.classList.add('on');
-  t.style.setProperty('--v', v.toFixed(3));
-  const p = toP(v),
-    z = Math.min(2, Math.floor(v * 3)),
-    sub = (LV_SUB[dec.kind === 'hands' ? 'hands' : dec.scene === 'lob' ? 'lob' : ''] || [])[z];
-  const note = capped
-    ? cl
-      ? '커트로는 세게 못 쳐요'
-      : '더 세면 네트에 걸려요'
-    : isATP(dec, aim, p)
-      ? 'ATP!'
-      : cur < TUTOR && isPop(dec, aim, p, spin)
-        ? '떠요'
-        : sub || '';
-  $('.pwtop', powsEl).innerHTML = `<b>${ZONE[z]}</b><small>${note}</small>`;
-  if (capped && !t.dataset.cap) {
-    t.dataset.cap = '1';
-    buzz([20, 30, 20]);
-  } else if (!capped) delete t.dataset.cap;
-  preview(p);
+function readSwipe(e) {
+  const { r, x0, y0 } = swipe,
+    x = (e.clientX - r.left) / r.width,
+    y = (e.clientY - r.top) / r.height,
+    len = Math.hypot(x - x0, y - y0),
+    cut = y > y0,
+    lock = cut && len >= 0.5 && cutLock(curDec);
+  return {
+    x,
+    y,
+    len,
+    cut,
+    lock,
+    p: len >= 0.5 && !lock ? HARD : WEAK,
+    ok: len >= 0.12 && Math.abs(y - y0) >= len * 0.3,
+  };
 }
-function fire(p) {
-  $('.track', powsEl)?.classList.add('fire');
-  buzz(15);
-  setAng(PL.me, (15 + 65 * p) * sgn(PL.me));
-  onFire?.({ p, cut: spin });
-}
-powsEl.addEventListener('click', (e) => {
-  const b = e.target.closest('.spin button');
-  if (!b || phase !== 'aim') return;
-  if (!aim) {
-    setHint('먼저 보낼 곳을 탭해 주세요', true);
-    buzz(10);
+function drawSwipe(s) {
+  const { x0, y0 } = swipe,
+    dec = curDec,
+    sq = $('.sq', powsEl),
+    u = (v) => (v * 100).toFixed(1);
+  const tr = $('.tr', sq),
+    tip = $('.tip', sq);
+  tr.setAttribute('x1', u(x0));
+  tr.setAttribute('y1', u(y0));
+  tr.setAttribute('x2', u(s.x));
+  tr.setAttribute('y2', u(s.y));
+  tip.setAttribute('cx', u(s.x));
+  tip.setAttribute('cy', u(s.y));
+  tip.setAttribute('r', 5);
+  sq.dataset.k = s.ok ? (s.cut ? 'cut' : 'drive') : '';
+  if (!s.ok) {
+    setHint(s.len < 0.12 ? stepHint() : '대각선으로 밀어요');
     return;
   }
-  spin = b.dataset.cut === '1';
-  buzz(10);
-  showPower();
-  setHint(stepHint());
-});
+  const hard = s.p >= 0.5,
+    note = s.lock
+      ? '높은 공은 커트로 강하게 못 쳐요'
+      : isATP(dec, aim, s.p)
+        ? 'ATP!'
+        : cur < TUTOR && isPop(dec, aim, s.p, s.cut)
+          ? '떠요'
+          : (LV_SUB[dec.kind === 'hands' ? 'hands' : dec.scene === 'lob' ? 'lob' : ''] || [])[+hard] || '';
+  setHint([`${hard ? '강하게' : '약하게'} ${s.cut ? '커트' : '드라이브'}`, note].filter(Boolean).join(' · '));
+  preview(s.p, s.cut);
+}
+function fire(p, cut) {
+  $('.sq', powsEl)?.classList.add('fire');
+  toast(`${p >= 0.5 ? '강하게' : '약하게'} ${cut ? '커트' : '드라이브'}!`, '', 800);
+  buzz(15);
+  setAng(PL.me, (15 + 65 * p) * sgn(PL.me));
+  onFire?.({ p, cut });
+}
 powsEl.addEventListener('pointerdown', (e) => {
-  const t = e.target.closest('.track');
-  if (!t || phase !== 'aim') return;
+  const sq = e.target.closest('.sq');
+  if (!sq || phase !== 'aim') return;
   e.preventDefault();
   if (!aim) {
     setHint('먼저 보낼 곳을 탭해 주세요', true);
     buzz(10);
     return;
   }
-  if (spin == null) {
-    setHint('먼저 직선이나 커트를 골라요', true);
-    buzz(10);
-    return;
-  }
-  drag = t;
+  const r = sq.getBoundingClientRect();
+  swipe = { r, x0: (e.clientX - r.left) / r.width, y0: (e.clientY - r.top) / r.height };
+  sq.classList.add('on');
   try {
-    t.setPointerCapture(e.pointerId);
+    sq.setPointerCapture(e.pointerId);
   } catch {}
-  slide(t, e);
   buzz(5);
 });
-
 addEventListener(
   'pointermove',
   (e) => {
-    if (drag) {
+    if (swipe) {
       e.preventDefault();
-      slide(drag, e);
+      drawSwipe(readSwipe(e));
     }
   },
   { passive: false },
 );
 addEventListener('pointerup', (e) => {
-  if (!drag) return;
-  const t = drag;
-  drag = null;
+  if (!swipe) return;
+  const s = readSwipe(e);
+  swipe = null;
   if (phase !== 'aim') return;
-  if (e.clientY < t.getBoundingClientRect().top - 60) {
-    showPower();
-    $('.pwtop', powsEl).innerHTML = '<b>세기</b><small>취소했어요. 다시 밀어 주세요</small>';
-    return;
-  }
-  fire(toP(pw));
+  if (s.ok) return fire(s.p, s.cut);
+  showPad();
+  setHint(s.len < 0.12 ? '손가락으로 밀어서 쳐요' : '대각선으로 밀어 주세요', true);
+  buzz(10);
 });
 addEventListener('pointercancel', () => {
-  if (!drag) return;
-  drag = null;
-  showPower();
-  $('.pwtop', powsEl).innerHTML = '<b>세기</b><small>다시 밀어 주세요</small>';
+  if (!swipe) return;
+  swipe = null;
+  showPad();
 });
 
 addEventListener('keydown', (e) => {
   if (!phase || phase === 'auto' || e.repeat) return;
-  if (phase === 'aim') {
-    const k = e.key.toLowerCase(),
-      i = k.length === 1 ? 'qw'.indexOf(k) : -1;
-    if (i >= 0) $$('.spin button', powsEl)[i]?.click();
-    else if (/^[1-3]$/.test(k) && aim && spin != null) {
-      const v = (+k - 0.5) / 3;
-      if (v > 1 / 3 && cutLock(DEC[cur])) {
-        setHint('높은 공은 커트로 내리칠 수 없어요. 약으로 치거나 직선을 골라요', true);
-        buzz([20, 30, 20]);
-      } else if (v > 2 / 3 && netLock(DEC[cur], aim, 1)) {
-        setHint('낮은 공이라 강하게 치면 네트에 걸려요. 약이나 중으로 쳐요', true);
-        buzz([20, 30, 20]);
-      } else fire(toP(v));
-    }
+  if (phase === 'aim' && aim && /^[1-4]$/.test(e.key)) {
+    const cut = e.key > '2',
+      hard = e.key === '2' || e.key === '4';
+    fire(hard && !(cut && cutLock(curDec)) ? HARD : WEAK, cut);
   }
   const step = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.3], ArrowDown: [0, 0.3] }[e.key];
   if (step) {
     e.preventDefault();
     const base =
-      aim || (phase === 'move' ? { x: 0, z: 3 } : { x: DEC[cur].kind === 'serve' ? -1.5 : 0, z: -4 });
+      aim || (phase === 'move' ? { x: 0, z: 3 } : { x: curDec.kind === 'serve' ? -1.5 : 0, z: -4 });
     const p = { x: base.x + step[0], z: base.z + step[1], body: -1 };
     if (phase === 'aim') aimAt(p, true);
     else {
@@ -565,6 +517,7 @@ async function intro(R, ri) {
 async function runDecision(i) {
   cur = i;
   const dec = DEC[i];
+  curDec = dec;
   resetSpeed();
   aim = null;
   setProg(i);
@@ -592,9 +545,9 @@ async function runDecision(i) {
   if (dec.kind !== 'move') {
     shots.hidden = false;
     shots.classList.add('off');
-    showPower();
+    showPad();
   }
-  setHint(i === TUTOR ? '이제부터는 안전 표시 없이 쳐요' : HINT[dec.kind]);
+  setHint(i === TUTOR ? '이제부터는 공이 떠도 미리 알려 주지 않아요' : HINT[dec.kind]);
   turnEl.classList.add('mini');
   await camTo(reg(), 450);
   if (dec.kind === 'serve' || dec.kind === 'shot') await doShot(dec, i);
@@ -605,7 +558,6 @@ async function runDecision(i) {
   qcard.hidden = true;
 }
 async function doShot(dec, i) {
-  spin = null;
   phase = 'aim';
   showZone(dec.kind);
   const { p, cut: c } = await new Promise((r) => {
@@ -647,7 +599,6 @@ async function doShot(dec, i) {
   await wait(500);
 }
 async function doHands(dec) {
-  spin = null;
   phase = 'aim';
   showZone('shot');
   const { p, cut: c } = await new Promise((r) => {
@@ -720,7 +671,7 @@ async function doMove() {
   phase = 'auto';
   hideBottom();
   const d = p.z;
-  add(d < 2.6 ? { N: 2 } : d <= 4.5 ? { N: 1, B: 1 } : { B: 2 });
+  add(d < MID ? { N: 2 } : { B: 2 });
   S.moves.push({ x: p.x, z: p.z });
   const me = PL.me,
     x0 = me.x,
@@ -796,11 +747,83 @@ async function finish(R) {
   for (const q of Object.values(PL)) q.g.classList.remove('on');
 }
 
-async function playGame() {
+const TUT = { kind: 'shot' };
+const TUT_STEPS = [
+  {
+    cut: false,
+    hard: true,
+    demo: 'drive',
+    hint: '오른쪽 아래에서 왼쪽 위로 길게 밀어요. 강하게 드라이브!',
+    done: ['좋아요!', '길게 밀면 강하게 쳐요'],
+  },
+  {
+    cut: true,
+    hard: false,
+    demo: 'cut',
+    hint: '오른쪽 위에서 왼쪽 아래로 짧게 밀어요. 약하게 커트!',
+    done: ['준비 끝!', '이제 경기를 시작해요'],
+  },
+];
+async function tutorial() {
+  curDec = TUT;
+  cur = 0;
+  hud.classList.add('tut');
+  const me = PL.me,
+    pos = { me: [1.3, 2.55], mate: [-1.3, 2.55], a: [-1.3, -2.45], b: [1.3, -2.45] };
+  for (const st of TUT_STEPS) {
+    for (const [k, p] of Object.entries(pos)) {
+      [PL[k].x, PL[k].z] = p;
+      setAng(PL[k], 0);
+      place(PL[k]);
+    }
+    showBall(true);
+    B.held = me;
+    aim = null;
+    tut = { hint: st.hint, demo: st.demo };
+    phase = 'aim';
+    showZone('shot');
+    shots.hidden = false;
+    shots.classList.add('off');
+    showPad();
+    setHint('먼저 상대 코트를 탭해서 보낼 곳을 정해요');
+    await camTo(aimReg(), 450);
+    let r;
+    for (;;) {
+      r = await new Promise((res) => {
+        onFire = res;
+      });
+      if (r.cut === st.cut && r.p >= 0.5 === st.hard) break;
+      setHint(
+        r.cut !== st.cut
+          ? '방향이 반대예요. 다시 밀어 볼까요?'
+          : st.hard
+            ? '조금 더 길게 밀어요'
+            : '조금 더 짧게 밀어요',
+        true,
+      );
+      buzz([20, 30, 20]);
+      showPad();
+    }
+    onFire = null;
+    phase = 'auto';
+    hideBottom();
+    await follow(me);
+    impact(r.p >= 0.5, B);
+    await myFly(aim, flight(TUT, aim, r.p, r.cut, false, [], false));
+    await toast(st.done[0], st.done[1], 1100, 'good');
+  }
+  tut = null;
+  hideAim();
+  showBall(false);
+  hud.classList.remove('tut');
+}
+
+async function playGame(withTut) {
   $('#start').hidden = true;
   hud.hidden = false;
   await attractRun;
   showBall(false);
+  if (withTut) await tutorial();
   for (let ri = 0; ri < RALLIES.length; ri++) {
     const R = RALLIES[ri];
     await intro(R, ri);
@@ -835,11 +858,20 @@ const attractRun = (async () => {
 })();
 
 $('#go').onclick = async () => {
-  attract = false;
-  $('#start .sheet').classList.add('out');
+  const s = $('#start .sheet');
+  s.classList.add('out');
   await sleep(230);
-  playGame();
+  s.hidden = true;
+  $('#ask').hidden = false;
 };
+const begin = async (withTut) => {
+  attract = false;
+  $('#ask').classList.add('out');
+  await sleep(230);
+  playGame(withTut);
+};
+$('#tutGo').onclick = () => begin(true);
+$('#tutSkip').onclick = () => begin(false);
 
 function badMark(p) {
   showMark(p.x, p.z, 'bad', false);
@@ -852,7 +884,7 @@ function badMark(p) {
     if (id !== markId) return;
     if (aim) {
       showMark(aim.x, aim.z, phase === 'move' ? 'move' : 'aim', false);
-      if (phase === 'aim') showPower();
+      if (phase === 'aim') showPad();
     } else hideAim();
   });
 }

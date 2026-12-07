@@ -29,7 +29,7 @@ export const SERVE_PTS = {
   shortAngle: { S: 2 },
 };
 
-export const shotPts = (p, cut) => ({ D: p, K: 1 - p, [cut ? 'S' : 'F']: 1 });
+export const shotPts = (p, cut) => ({ [p >= 0.5 ? 'D' : 'K']: 1, [cut ? 'S' : 'F']: 1 });
 export const shotOf = (p, cut) => `${p >= 0.5 ? 'hard' : 'soft'}-${cut ? 'spin' : 'flat'}`;
 
 export const NET = 0.86;

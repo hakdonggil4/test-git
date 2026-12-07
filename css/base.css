@@ -181,6 +181,15 @@ button:focus-visible {
   gap: 12px;
   animation: sheetIn 0.7s var(--spring) both;
 }
+#ask .sub {
+  margin: -6px 0 4px;
+  font-size: 14px;
+  color: var(--text2);
+}
+#ask .skip {
+  background: rgba(255, 255, 255, 0.12);
+  font-weight: 800;
+}
 .sheet.out {
   animation: sheetOut 0.26s var(--ease) forwards;
 }

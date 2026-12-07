@@ -3,6 +3,7 @@ import { $, $$, DEBUG, REDUCE, app, easeInOut, hud, speed, spring, tween, tweens
 export const W2 = 3.05,
   L2 = 6.705,
   KL = 2.134;
+export const MID = (KL + L2) / 2;
 export const HK = 0.45;
 export const svg = $('#court'),
   NS = 'http://www.w3.org/2000/svg';
@@ -24,6 +25,7 @@ svg.innerHTML = `
 <rect class="kitchen" x="${-W2}" y="${-KL}" width="${2 * W2}" height="${2 * KL}"/>
 <path class="lines" d="M${-W2} ${-L2}H${W2}V${L2}H${-W2}Z M${-W2} ${-KL}H${W2} M${-W2} ${KL}H${W2} M0 ${KL}V${L2} M0 ${-KL}V${-L2}"/>
 <rect id="zone" style="display:none"/>
+<g id="zoneMid" style="display:none"><line x1="${-W2}" y1="${MID}" x2="${W2}" y2="${MID}"/><text x="${-W2 + 0.3}" y="${(KL + MID) / 2}">앞</text><text x="${-W2 + 0.3}" y="${(MID + L2) / 2}">뒤</text></g>
 <g id="marks"></g>
 <rect class="netsh" x="-3.35" y="0" width="6.7" height=".12"/>
 <path class="netbg" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/><path class="mesh" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/>
@@ -225,7 +227,8 @@ export function arcPos(a, b, h, k, via) {
 
 export const trajEl = $('#traj', svg),
   markEl = $('#aimMark', svg),
-  zoneEl = $('#zone', svg);
+  zoneEl = $('#zone', svg),
+  midEl = $('#zoneMid', svg);
 export function showZone(kind) {
   const [x, y, width, height] =
     kind === 'serve'
@@ -236,6 +239,7 @@ export function showZone(kind) {
   for (const [k, v] of Object.entries({ x, y, width, height })) zoneEl.setAttribute(k, v);
   zoneEl.setAttribute('class', kind === 'move' ? 'move' : '');
   zoneEl.style.display = '';
+  midEl.style.display = kind === 'move' ? '' : 'none';
 }
 export function drawTraj(a, b) {
   const pt = (p) => `${p.x.toFixed(3)} ${(p.z - p.y * HK).toFixed(3)}`;

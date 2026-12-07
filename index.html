@@ -28,6 +28,12 @@
           <div class="lead">피클볼 한 게임 치면<br />내 유형과 맞는 패들을 알려 드려요</div>
           <button class="primary breathe" id="go">경기 시작하기</button>
         </div>
+        <div class="sheet glass" id="ask" hidden>
+          <div class="lead">튜토리얼 먼저 해 볼까요?</div>
+          <p class="sub">치는 방법을 두 번만 연습하고 시작해요</p>
+          <button class="primary" id="tutGo">해 볼게요</button>
+          <button class="skip" id="tutSkip">바로 시작할게요</button>
+        </div>
       </section>
 
       <div id="hud" hidden>
@@ -35,21 +41,22 @@
         <div id="top">
           <div id="prog" aria-hidden="true"></div>
           <div id="board" class="glass">
-            <div class="team us"
-              ><span class="nm">우리</span><span class="sc" id="scUs"></span><i class="srv"></i
-            ></div>
+            <div class="team us">
+              <span class="nm">우리</span><span class="sc" id="scUs"></span><i class="srv"></i>
+            </div>
             <span class="colon">:</span>
-            <div class="team them"
-              ><i class="srv"></i><span class="sc" id="scThem"></span><span class="nm">상대</span></div
-            >
+            <div class="team them">
+              <i class="srv"></i><span class="sc" id="scThem"></span><span class="nm">상대</span>
+            </div>
             <div class="meta"><b id="callTxt"></b><span id="srvTxt"></span></div>
           </div>
           <div id="turn" class="glass" hidden aria-live="polite">
             <div class="av"><span></span></div>
-            <div class="tx"
-              ><div class="l1"><b class="who"></b><span class="no"></span></div><h3></h3
-              ><div class="chips"></div
-            ></div>
+            <div class="tx">
+              <div class="l1"><b class="who"></b><span class="no"></span></div>
+              <h3></h3>
+              <div class="chips"></div>
+            </div>
             <div class="hits" aria-hidden="true"></div>
           </div>
           <div id="qcard" hidden></div>
@@ -63,7 +70,7 @@
             <div
               id="pows"
               role="group"
-              aria-label="회전(직선 · 커트)과 세기 슬라이더(약 · 중 · 강) — 밀다가 놓으면 바로 쳐요"
+              aria-label="치기 상자 — 오른쪽 아래에서 왼쪽 위로 밀면 드라이브, 오른쪽 위에서 왼쪽 아래로 밀면 커트, 짧게 밀면 약하게 길게 밀면 강하게. 키보드 1 · 2는 드라이브 약하게 · 강하게, 3 · 4는 커트 약하게 · 강하게"
             ></div>
           </div>
         </div>
@@ -74,9 +81,9 @@
       <section id="result" class="screen scroll" hidden></section>
       <div id="actions" class="glass" hidden>
         <button type="button" class="ghost" id="save">저장하기</button>
-        <button type="button" class="primary" id="again" style="font-size: 16px; min-height: 48px"
-          >다시 치기</button
-        >
+        <button type="button" class="primary" id="again" style="font-size: 16px; min-height: 48px">
+          다시 치기
+        </button>
       </div>
       <div id="rotate">세로로 돌려 주세요</div>
 
@@ -89,7 +96,10 @@
         </svg>
       </button>
       <dialog id="peek" aria-label="결과 미리 보기">
-        <div class="head"><h3>결과 미리 보기</h3><button type="button" class="x">닫기</button></div>
+        <div class="head">
+          <h3>결과 미리 보기</h3>
+          <button type="button" class="x">닫기</button>
+        </div>
         <p class="sub">F9로 열고 닫아요. 누르면 그 유형 결과 화면으로 가요(모든 축 70%)</p>
         <div class="grid"></div>
       </dialog>

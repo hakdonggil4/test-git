@@ -1,4 +1,4 @@
-import { COLOR, INI, NAME, PL, zoneEl } from './court.js';
+import { COLOR, INI, NAME, PL, midEl, zoneEl } from './court.js';
 import { DEC } from './scenario.js';
 import { $, $$, REDUCE, app, buzz, wait } from '../util.js';
 
@@ -17,19 +17,22 @@ export function setHint(t, warn) {
   }
 }
 export function hideBottom() {
-  zoneEl.style.display = 'none';
+  zoneEl.style.display = midEl.style.display = 'none';
   shots.hidden = true;
   setHint('');
   shots.classList.remove('off');
 }
+let toastId = 0;
 export async function toast(main, sub, ms = 1000, tone = '') {
+  const id = ++toastId;
   toastEl.className = tone;
   toastEl.innerHTML = `<div class="pill glass"><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   toastEl.hidden = false;
   await wait(ms);
+  if (id !== toastId) return;
   toastEl.classList.add('out');
   await wait(260);
-  toastEl.hidden = true;
+  if (id === toastId) toastEl.hidden = true;
 }
 
 export const qbig = $('#qbig'),
