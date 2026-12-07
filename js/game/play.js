@@ -173,7 +173,7 @@ function preview(p, c) {
   trajEl.classList.remove('over');
 }
 function showPad() {
-  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/><circle class="tip" r="0"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
+  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
   if (aim && phase === 'aim') preview(WEAK, false);
 }
 function readSwipe(e) {
@@ -198,15 +198,11 @@ function drawSwipe(s) {
     dec = curDec,
     sq = $('.sq', powsEl),
     u = (v) => (v * 100).toFixed(1);
-  const tr = $('.tr', sq),
-    tip = $('.tip', sq);
+  const tr = $('.tr', sq);
   tr.setAttribute('x1', u(x0));
   tr.setAttribute('y1', u(y0));
   tr.setAttribute('x2', u(s.x));
   tr.setAttribute('y2', u(s.y));
-  tip.setAttribute('cx', u(s.x));
-  tip.setAttribute('cy', u(s.y));
-  tip.setAttribute('r', 5);
   sq.dataset.k = s.ok ? (s.cut ? 'cut' : 'drive') : '';
   if (!s.ok) {
     setHint(s.len < 0.12 ? stepHint() : '대각선으로 밀어요');
