@@ -1,6 +1,6 @@
 import { S } from '../game/scoring.js';
 import { courtMap, frac, reveal } from './parts.js';
-import { showResult } from './view.js';
+import { showResult } from './new-view.js';
 import { $, app, hud, sleep } from '../util.js';
 
 export function showReport() {

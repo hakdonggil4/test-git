@@ -567,6 +567,8 @@ async function doShot(dec, i) {
   const atp = isATP(dec, aim, p),
     pop = !atp && isPop(dec, aim, p, c);
   if (pop) tags.push('pop');
+  if (dec.axis === 'style') S.traits.style.push(c ? -1 : 1);
+  if (dec.axis === 'strategy') S.traits.strategy.push(p >= 0.5 ? 1 : -1);
   add(shotPts(p, c), mult);
   for (const t of tags) add((dec.kind === 'serve' ? SERVE_PTS : TAG_PTS)[t] || {}, mult);
   if (dec.scene === 'lob') add(p >= 0.5 ? { L: 2 } : { W: 2 });
@@ -606,6 +608,7 @@ async function doHands(dec) {
   const opp = oppPos(),
     block = p < 0.5;
   const body = aim.body >= 0 || opp.some((o) => Math.hypot(aim.x - o[0], aim.z - o[1]) < 0.6);
+  if (dec.axis === 'response') S.traits.response.push(block ? 1 : -1);
   if (block) add({ H: 2 });
   else add(body ? { Q: 2, D: 1 } : { Q: 2 });
   add({ [c ? 'S' : 'F']: 1 });
@@ -658,7 +661,7 @@ async function runTo(dec, p, atp) {
     ]);
   } else await Promise.all([walk(me, go, 520), tween(520, (k) => setBall(arcPos(a, hit, 0.1, k)))]);
 }
-async function doMove() {
+async function doMove(dec) {
   phase = 'move';
   showZone('move');
   const p = await new Promise((r) => {
@@ -668,6 +671,7 @@ async function doMove() {
   phase = 'auto';
   hideBottom();
   const d = p.z;
+  if (dec.axis === 'position') S.traits.position.push(Math.max(-1, Math.min(1, (MID - d) / ((L2 - KL) / 2))));
   add(d < MID ? { N: 2 } : { B: 2 });
   S.moves.push({ x: p.x, z: p.z });
   const me = PL.me,

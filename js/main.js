@@ -1,5 +1,5 @@
-import './result/image.js';
-import './result/peek.js';
+document.querySelector('#peekBtn').hidden = true;
+document.querySelector('#again').onclick = () => location.reload();
 import { project } from './game/court.js';
 import { cur, phase } from './game/play.js';
 import { RALLIES, formation } from './game/scenario.js';

@@ -250,6 +250,33 @@ export const HINT = {
   hands: '상대 코트를 탭해요',
   move: '앞이나 뒤, 설 곳을 탭해요',
 };
+// 추가 장면도 기존 코트 이동과 타구 조작을 그대로 사용한다.
+const extra = [
+  { kind: 'move', axis: 'position', cap: '파트너가 앞을 지켜요. 다음 공은 어디서 준비할까요?' },
+  { kind: 'move', axis: 'position', cap: '짧은 공을 처리했어요. 다음 위치를 정해요' },
+  { kind: 'move', axis: 'position', cap: '상대가 받아 넘겨요. 앞과 뒤 중 어디를 지킬까요?' },
+  { kind: 'shot', axis: 'style', cap: '다시 온 공, 직선과 커트 중 어떻게 보낼까요?' },
+  { kind: 'shot', axis: 'style', cap: '상대가 기다려요. 이번 공은 어떻게 칠까요?' },
+  { kind: 'shot', axis: 'style', cap: '랠리가 이어져요. 어떤 구질로 보낼까요?' },
+  { kind: 'shot', axis: 'strategy', cap: '공이 조금 떠요. 공격할까요, 이어 갈까요?' },
+  { kind: 'shot', axis: 'strategy', cap: '상대가 버티고 있어요. 어떻게 기회를 만들까요?' },
+  { kind: 'hands', axis: 'response', cap: '빠른 공! 막을까요, 맞받을까요?' },
+  { kind: 'hands', axis: 'response', cap: '다시 빠른 공! 어떻게 대응할까요?' },
+];
+const axisForOriginal = ['style','position','style','strategy','response','response','response','style','strategy','position','strategy','position','style','strategy'];
+DEC.forEach((d, i) => { d.axis = axisForOriginal[i]; });
+extra.forEach((d) => DEC.push({ r: 1, info: [], ...d }));
+const incoming = (hands) => ({ by: 'near', say: hands ? '빠른 공이 와요!' : '상대가 다시 받아 넘겨요', stop: [1.3, 2.3, hands ? 1.2 : 0.75], h: hands ? 0.15 : 0.9, ms: hands ? 650 : 1050, rcv: 'me' });
+const inserted = [];
+extra.forEach((d, i) => {
+  if (d.kind !== 'move') inserted.push(incoming(d.kind === 'hands'));
+  inserted.push(14 + i);
+});
+// 마지막 결정타 직전에 추가 장면을 넣는다.
+RALLIES[1].steps.splice(RALLIES[1].steps.length - 1, 0, ...inserted);
+const lastDecision = DEC.splice(13, 1)[0];
+DEC.push(lastDecision);
+for (const rally of RALLIES) rally.steps = rally.steps.map((step) => typeof step !== 'number' ? step : step === 13 ? 23 : step > 13 ? step - 1 : step);
 $('#prog').innerHTML = DEC.map((d, i) => `<i class="${i && d.r !== DEC[i - 1].r ? 'gap' : ''}"></i>`).join(
   '',
 );
