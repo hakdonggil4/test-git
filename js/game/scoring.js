@@ -9,7 +9,6 @@ export const S = {
   rallies: [],
   shotTags: [],
   mpDK: null,
-  traits: { position: [], style: [], strategy: [], response: [] },
 };
 export const add = (pts, mult = 1) => {
   for (const [k, v] of Object.entries(pts)) S.score[k] += v * mult;
