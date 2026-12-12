@@ -917,6 +917,12 @@ async function playGame(withTut) {
   turnEl.hidden = subEl.hidden = true;
   setProg(DEC.length);
   hud.hidden = true;
+  const analysis = $('#analysis');
+  analysis.hidden = false;
+  await sleep(1200);
+  // A result selected through F9 during the transition takes precedence.
+  if (analysis.hidden) return;
+  analysis.hidden = true;
   showResult();
 }
 
