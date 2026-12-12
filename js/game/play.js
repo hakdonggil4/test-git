@@ -560,7 +560,7 @@ async function runDecision(i) {
   if (await cue) await camTo(reg(), 0);
   const action = dec.kind === 'move' ? await doMove() :
     dec.kind === 'hands' ? await doHands(dec) : await doShot(dec);
-  recordPlay(S, dec.question.id, { ...action, kind: dec.kind }, { kitchen: KL, baseline: L2, halfWidth: W2 });
+  recordPlay(S, dec.question.id, { ...action, kind: dec.kind, comparison: dec.comparison }, { kitchen: KL, baseline: L2, halfWidth: W2 });
   phase = 'auto';
   hideBottom();
   qcard.hidden = true;
@@ -632,13 +632,14 @@ async function doHands(dec) {
   prepareHandsPad();
   const action = await new Promise((r) => { onFire = r; });
   const { p, cut: c, handsStyle } = action,
-    target = handsTarget();
+    volley = handsStyle === 'tap',
+    opponent = nearestOpp(),
+    target = volley ? { x: opponent.x, z: -KL - 0.38, body: -1 } : handsTarget();
   onFire = null;
   phase = 'auto';
   hideBottom();
   hideAim();
-  const opp = oppPos(),
-    volley = handsStyle === 'tap';
+  const opp = oppPos();
   const body = opp.some((o) => Math.hypot(target.x - o[0], target.z - o[1]) < 0.6);
   S.hands.push(handsStyle);
   const tags = body ? ['body'] : [];
@@ -648,7 +649,8 @@ async function doHands(dec) {
   await playHandsContact(handsStyle);
   addHit(PL.me, CR);
   const f = flight(dec, target, p, c, false);
-  await myFly(target, f);
+  // A soft volley reaches the opponent in the air for an immediate reply.
+  await myFly(target, volley ? { ...f, y: 1.1 } : f, volley ? opponent : null);
   await wait(250);
   return { p, cut: c, handsStyle, x: target.x, z: target.z, tags };
 }

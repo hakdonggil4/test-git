@@ -30,8 +30,8 @@ export function recordPlay(state, decisionId, action, court) {
     }
     const power = clamp(action.p, 0, 1);
     if (action.kind !== 'serve') {
-      // Automatically chosen hands-return destinations are not player choices.
-      const previous = [...state.plays].reverse().find((play) => play.kind !== 'move' && play.kind !== 'serve' && play.kind !== 'hands');
+      // Compare player-selected shots only within similar incoming-ball groups.
+      const previous = action.comparison && [...state.plays].reverse().find((play) => play.kind === 'shot' && play.comparison === action.comparison);
       if (action.kind !== 'hands' && previous) {
         const sideways = clamp(Math.abs(action.x - previous.x) / court.halfWidth, 0, 1);
         const depth = clamp(Math.abs(action.z - previous.z) / court.baseline, 0, 1);

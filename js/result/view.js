@@ -162,6 +162,7 @@ export function showResult(preview) {
           return `<div class="row"><span class="ltr ${w === ax.a ? 'on' : ''}"><b>${ax.a}</b><small>${MEAN[ax.a]}</small></span>${half(ax.a, 'l')}${half(ax.b, 'r')}<span class="ltr ${w === ax.b ? 'on' : ''}"><b>${ax.b}</b><small>${MEAN[ax.b]}</small></span></div>`;
         },
       ).join('')}</div>
+      <p class="axis-note">D/C는 비슷한 상황에서의 타구 변화, S/Q는 발리와 바운드 후 선택을 뜻해요. 실제 반응 속도는 측정하지 않아요.</p>
     </div>
     <div class="card glass rv">
       <h4>플레이 성향</h4>

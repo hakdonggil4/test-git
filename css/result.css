@@ -245,6 +245,13 @@
   gap: 8px;
   margin-top: 16px;
 }
+.axis-note {
+  margin: 14px auto 0;
+  max-width: 430px;
+  color: rgba(255, 255, 255, .58);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .duo::before {
   content: '';
   position: absolute;

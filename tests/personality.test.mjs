@@ -8,16 +8,14 @@ import { handsAction, handsContactPlan, handsGesture, handsTarget } from '../js/
 const court = { kitchen: 2.134, baseline: 6.705, halfWidth: 3.05 };
 const shot = (overrides = {}) => ({ kind: 'shot', p: 0.5, cut: false, x: 0, z: -4, tags: [], ...overrides });
 
-test('24 original topics are preserved with six per axis', () => {
+test('twelve varied moments retain the original topics without duplicates', () => {
   assert.equal(QUESTIONS.length, 24);
   assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, 24);
   for (const axis of AXES) assert.equal(QUESTIONS.filter((q) => q.axis === axis.k).length, 6);
-  assert.equal(Object.keys(MOMENTS).length, 24);
-  assert.equal(new Set(Object.values(MOMENTS)).size, 24);
-  assert.deepEqual([...MATCH_SCHEDULE.flat()].sort((a, b) => a - b), QUESTIONS.map((q) => q.id));
-  assert.deepEqual(MATCH_SCHEDULE.flat().slice(0, 5), [7, 9, 1, 8, 13]);
-  assert.ok(MATCH_SCHEDULE.flat().every((id, i, order) => id > 6 || !i || order[i - 1] > 6));
-  for (const q of QUESTIONS) assert.ok(MOMENTS[q.id]?.endsWith('?'));
+  assert.equal(MATCH_SCHEDULE.length, 12);
+  assert.equal(new Set(MATCH_SCHEDULE).size, 12);
+  assert.deepEqual(MATCH_SCHEDULE, [7, 1, 8, 19, 13, 6, 10, 2, 17, 22, 11, 24]);
+  for (const id of MATCH_SCHEDULE) assert.ok(MOMENTS[id]?.endsWith('?'));
 });
 
 test('continuous court positions and power affect observations without five fixed bins', () => {
@@ -33,18 +31,30 @@ test('continuous court positions and power affect observations without five fixe
 
 test('a shot can contribute to several axes; variation is relative to prior shots', () => {
   const state = createPlayAnalysis();
-  recordPlay(state, 1, shot({ p: 0.8, x: 0, z: -4 }), court);
+  recordPlay(state, 1, shot({ p: 0.8, x: 0, z: -4, comparison: 'deep' }), court);
   assert.equal(state.evidence.dc.length, 0);
-  recordPlay(state, 2, shot({ p: 0.8, x: 0, z: -4 }), court);
+  recordPlay(state, 2, shot({ p: 0.8, x: 0, z: -4, comparison: 'deep' }), court);
   assert.equal(state.evidence.dc[0], 1);
   assert.equal(state.evidence.ar.length, 2);
-  recordPlay(state, 3, shot({ p: 0.3, cut: true, x: 2, z: -2 }), court);
+  recordPlay(state, 3, shot({ p: 0.3, cut: true, x: 2, z: -2, comparison: 'deep' }), court);
   assert.ok(state.evidence.dc[1] < 0);
   assert.equal(state.evidence.ar.length, 3);
   recordPlay(state, 4, shot({ kind: 'hands', ...handsAction('backhand') }), court);
   assert.ok(state.evidence.sq[0] > 0);
   assert.equal(state.evidence.ar.length, 3);
   assert.equal(state.evidence.dc.length, 2);
+});
+
+test('variation compares shots only within the same situation', () => {
+  const state = createPlayAnalysis();
+  recordPlay(state, 1, shot({ comparison: 'deep', x: -2 }), court);
+  recordPlay(state, 2, shot({ comparison: 'low', x: 2, cut: true }), court);
+  assert.equal(state.evidence.dc.length, 0);
+  recordPlay(state, 3, shot({ comparison: 'deep', x: -2 }), court);
+  assert.deepEqual(state.evidence.dc, [1]);
+  recordPlay(state, 4, shot({ comparison: 'low', x: -2 }), court);
+  assert.equal(state.evidence.dc.length, 2);
+  assert.ok(state.evidence.dc[1] < 0);
 });
 
 test('hands returns distinguish a center tap from a vertical backhand swipe', () => {
@@ -82,32 +92,31 @@ test('volley contacts the ball directly; backhand waits for a bounce on our cour
 
 test('automatic hands destinations do not change shot variation scores', () => {
   const a = createPlayAnalysis(), b = createPlayAnalysis();
-  for (const state of [a, b]) recordPlay(state, 1, shot({ x: 0.5 }), court);
+  for (const state of [a, b]) recordPlay(state, 1, shot({ x: 0.5, comparison: 'deep' }), court);
   recordPlay(a, 2, shot({ kind: 'hands', ...handsAction('tap'), x: -2.5, z: -2.5 }), court);
   recordPlay(b, 2, shot({ kind: 'hands', ...handsAction('tap'), x: 2.5, z: -6.2 }), court);
-  for (const state of [a, b]) recordPlay(state, 3, shot({ x: 0.5 }), court);
+  for (const state of [a, b]) recordPlay(state, 3, shot({ x: 0.5, comparison: 'deep' }), court);
   assert.deepEqual(a.evidence.dc, b.evidence.dc);
   assert.deepEqual(a.evidence.sq, b.evidence.sq);
   assert.equal(a.evidence.dc[0], 1);
 });
 
-test('contrasting 24-play patterns yield contrasting profiles', () => {
+test('contrasting 12-play patterns yield contrasting profiles', () => {
   function playMatch(creative) {
     const state = createPlayAnalysis();
     let id = 0;
-    for (let i = 0; i < 6; i++) recordPlay(state, ++id, { kind: 'move', z: creative ? 6.7 : 2.134 }, court);
-    recordPlay(state, ++id, shot({ kind: 'serve' }), court);
-    for (let i = 0; i < 11; i++) {
-      recordPlay(state, ++id, shot(creative
-        ? { p: 0.1, x: i % 2 ? 2.5 : -2.5, z: i % 2 ? -6 : -2, cut: !!(i % 2), tags: ['kitchen'] }
-        : { p: 0.9, x: 0, z: -4, cut: false }), court);
-    }
+    for (let i = 0; i < 3; i++) recordPlay(state, ++id, { kind: 'move', z: creative ? 6.7 : 2.134 }, court);
     for (let i = 0; i < 6; i++) {
+      recordPlay(state, ++id, shot(creative
+        ? { p: 0.1, x: i % 2 ? 2.5 : -2.5, z: i % 2 ? -6 : -2, cut: !!(i % 2), tags: ['kitchen'], comparison: 'deep' }
+        : { p: 0.9, x: 0, z: -4, cut: false, comparison: 'deep' }), court);
+    }
+    for (let i = 0; i < 3; i++) {
       recordPlay(state, ++id, shot(creative
         ? { kind: 'hands', ...handsAction('tap'), x: i % 2 ? 2.5 : -2.5 }
         : { kind: 'hands', ...handsAction('backhand'), x: 0, z: -4 }), court);
     }
-    assert.equal(state.plays.length, 24);
+    assert.equal(state.plays.length, 12);
     return axesFromScores(state.score);
   }
   assert.deepEqual(playMatch(false).L, { nb: 'N', dc: 'D', ar: 'A', sq: 'S' });
