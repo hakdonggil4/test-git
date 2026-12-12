@@ -1,29 +1,15 @@
 import { B, KL, L2, W2 } from './court.js';
+import { createPlayAnalysis } from './personality.js';
 
 export const S = {
-  score: { D: 0, K: 0, S: 0, F: 0, Q: 0, H: 0, N: 0, B: 0, L: 0, W: 0 },
+  ...createPlayAnalysis(),
   taps: [],
   moves: [],
   shots: [],
   hands: [],
   rallies: [],
   shotTags: [],
-  mpDK: null,
 };
-export const add = (pts, mult = 1) => {
-  for (const [k, v] of Object.entries(pts)) S.score[k] += v * mult;
-};
-export const TAG_PTS = {
-  kitchen: { K: 1 },
-  deep: { D: 1 },
-  body: { D: 1, Q: 1 },
-};
-export const SERVE_PTS = {
-  deepCenter: { K: 1 },
-  body: { D: 1, Q: 1 },
-};
-
-export const shotPts = (p, cut) => ({ [p >= 0.5 ? 'D' : 'K']: 1, [cut ? 'S' : 'F']: 1 });
 export const shotOf = (p, cut) => `${p >= 0.5 ? 'hard' : 'soft'}-${cut ? 'spin' : 'flat'}`;
 
 export const NET = 0.86;
@@ -71,8 +57,8 @@ function flight0(dec, a, p, cut, pop, tags, atp, from) {
   if (pop) return { h: 1.6, ms: 1400 };
   if (dec.kind === 'hands')
     return p < 0.5
-      ? { h: 0.45, ms: 850, y: 0.09, via: curve }
-      : { h: 0.1, ms: Math.round(560 - 200 * p), y: 1.0, via: curve };
+      ? { h: 0.4, ms: 520, y: 0.09, via: curve }
+      : { h: 0.7, ms: 800, y: 0.09, via: curve };
   if (atp) return { h: 0.1, ms: 900, via: { x: 4.3, z: -0.2 } };
   if (dec.scene === 'lob' && p >= 0.5) return { h: 0.3, ms: 650 };
   if (tags.includes('lob')) return { h: 4.2, ms: 1800, via: curve };

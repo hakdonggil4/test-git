@@ -1,5 +1,7 @@
 import { PL } from './court.js';
 import { $ } from '../util.js';
+import { QUESTIONS } from '../data/questions.js';
+import { MATCH_SCHEDULE, MOMENTS } from '../data/moments.js';
 
 const SV = (by, bx, bz, rcv) => ({
   by,
@@ -42,7 +44,7 @@ export const RALLIES = [
         rcv: 'me',
       },
       2,
-      { by: 'near', say: '받아 넘긴 공이 살짝 떠요', stop: [1.5, 2.2, 0.95], h: 0.7, ms: 950, rcv: 'me' },
+      { by: 'near', fixed: true, say: '받아 넘긴 공이 살짝 떠요', stop: [1.5, 2.2, 0.95], h: 0.7, ms: 950, rcv: 'me' },
       3,
       {
         by: 'near',
@@ -162,92 +164,61 @@ export function formation(R) {
   return { pos, rcv, side };
 }
 
-export const DEC = [
-  {
-    r: 0,
-    kind: 'shot',
-    cap: '상대 서브, 어디로 리턴할까요?',
-    info: ['한 번 튄 뒤 쳐요(투 바운스)', '상대 둘 다 베이스라인'],
-  },
-  {
-    r: 0,
-    kind: 'move',
-    cap: '리턴하고 어디에 설까요?',
-    info: ['파트너는 키친 라인', '리턴 팀은 바로 올라가도 돼요'],
-  },
-  {
-    r: 0,
-    kind: 'shot',
-    cap: '내 앞으로 온 딩크, 어디로 보낼까요?',
-    info: ['네 명 모두 키친 라인'],
-  },
-  {
-    r: 0,
-    kind: 'shot',
-    cap: '스피드업할까요, 또 딩크할까요?',
-    info: ['상대는 키친 라인'],
-    ball: ['공이 살짝 떠요'],
-  },
-  {
-    r: 0,
-    kind: 'hands',
-    cap: '몸쪽으로 빠르게 온 공, 어떻게 받을까요?',
-    info: ['약하게 = 막기 · 리셋', '강하게 = 맞받아치기 · 몸쪽을 노려요'],
-  },
-  { r: 0, kind: 'hands', cap: '더 빨라진 공, 이번엔 어떻게 받을까요?', info: ['손싸움 2번째'] },
-  { r: 0, kind: 'hands', cap: '마지막 한 번, 어떻게 받을까요?', info: ['손싸움 3번째'] },
-  {
-    r: 1,
-    kind: 'serve',
-    cap: '내 서브, 어디로 넣을까요?',
-    info: ['키친 너머 대각선 칸에 넣어야 인', '상대 리턴 선수: 베이스라인', '언더핸드로 허리 아래에서 쳐요'],
-  },
-  {
-    r: 1,
-    kind: 'shot',
-    cap: '깊게 온 리턴, 어디로 보낼까요?',
-    info: ['한 번 튄 뒤 쳐요(투 바운스)', '상대 둘 다 키친 라인'],
-  },
-  {
-    r: 1,
-    kind: 'move',
-    cap: '이제 어디에 설까요?',
-    info: ['앞 · 뒤'],
-  },
-  {
-    r: 1,
-    kind: 'shot',
-    scene: 'lob',
-    cap: '머리 위로 넘어가는 로브, 어떻게 받을까요?',
-    info: ['강하게 = 뒤로 뛰어 오버헤드', '약하게 = 튀긴 뒤 허리 높이에서', '상대: 키친 라인'],
-    view: [-3.5, -7.8, 3.5, 6.9],
-  },
-  {
-    r: 1,
-    kind: 'move',
-    cap: '이번엔 어디에 설까요?',
-    info: ['앞 · 뒤'],
-  },
-  {
-    r: 1,
-    kind: 'shot',
-    scene: 'wide',
-    cap: '사이드라인 밖으로 빠지는 공, 어디로 칠까요?',
-    info: ['같은 쪽으로 강하게 = 기둥 돌려 치기(ATP)', '상대: 키친 라인'],
-    view: [-3.4, -7.7, 4.8, 3.4],
-  },
-  {
-    r: 1,
-    kind: 'shot',
-    mult: 1.5,
-    cap: '높게 뜬 공, 어디로 끝낼까요?',
-    info: ['상대 둘 다 키친 라인', '점수 1.5배'],
-  },
+const GAME_DECISIONS = [
+  { r: 0, kind: 'shot' },
+  { r: 0, kind: 'move' },
+  { r: 0, kind: 'shot' },
+  { r: 0, kind: 'shot' },
+  { r: 0, kind: 'hands' },
+  { r: 0, kind: 'hands' },
+  { r: 0, kind: 'hands' },
+  { r: 1, kind: 'serve' },
+  { r: 1, kind: 'shot' },
+  { r: 1, kind: 'move' },
+  { r: 1, kind: 'shot', scene: 'lob', view: [-3.5, -7.8, 3.5, 6.9] },
+  { r: 1, kind: 'move' },
+  { r: 1, kind: 'shot', scene: 'wide', view: [-3.4, -7.7, 4.8, 3.4] },
+  { r: 1, kind: 'shot' },
 ];
+
+// Added moments use different incoming balls so the questions correspond to
+// an actual situation on court, including genuinely fast hands exchanges.
+const ADDED_RETURNS = {
+  9: { say: '상대가 깊게 리턴해요', bounce: [1.0, 5.0], stop: [1.2, 6.0, 0.65], h: 1.1, ms: 1150 },
+  14: { say: '낮은 딩크로 다시 받아요', bounce: [1.0, 1.3], stop: [1.2, 2.35, 0.4], h: 0.9, ms: 1050 },
+  15: { say: '상대가 공을 높게 띄웠어요', stop: [1.2, 2.5, 1.45], h: 1.0, ms: 1000 },
+  16: { say: '상대가 깊게 받아 넘겨요', bounce: [1.0, 2.4], stop: [1.2, 3.2, 0.5], h: 1.0, ms: 1100 },
+  20: { say: '상대가 방향을 바꿔 공격해요!', stop: [1.45, 2.35, 1.2], h: 0.12, ms: 600 },
+  23: { say: '더 빠른 공이 와요!', stop: [1.5, 2.3, 1.25], h: 0.1, ms: 520 },
+  24: { say: '상대가 마지막 반격을 해요!', stop: [1.3, 2.35, 1.2], h: 0.1, ms: 550 },
+};
+
+// Each original topic becomes a visible question and a direct court action.
+export const DEC = [];
+for (const rally of RALLIES) {
+  rally.steps = rally.steps.flatMap((step) => {
+    if (typeof step !== 'number') return [step];
+    return MATCH_SCHEDULE[step].flatMap((id, index) => {
+      const base = GAME_DECISIONS[step];
+      const question = QUESTIONS[id - 1];
+      const kind = index === 0 ? base.kind : question.axis === 'nb' ? 'move' : question.axis === 'sq' ? 'hands' : 'shot';
+      const decision = { ...(index === 0 ? base : { r: base.r }), kind, question, cap: MOMENTS[id], info: [] };
+      DEC.push(decision);
+      const decisionIndex = DEC.length - 1;
+      if (index === 0) return [decisionIndex];
+      // Give each added choice a new live exchange rather than asking twice
+      // while the same ball is frozen. Position choices follow a partner hit.
+      const toMate = { by: 'near', say: '상대가 파트너에게 보내요', bounce: [-1.0, 1.3], stop: [-1.0, 2.3, 0.5], h: 1, ms: 950, rcv: 'mate' };
+      const fromMate = { by: 'mate', say: '파트너가 다시 넘겨요', bounce: [-1.0, -1.3], stop: [-1.0, -2.4, 0.5], h: 1, ms: 950, rcv: 'a', run: id === 5 ? { mate: [-1.2, 2.45] } : undefined };
+      const toMe = { by: 'near', rcv: 'me', fixed: true, ...ADDED_RETURNS[id] };
+      return kind === 'move' ? [toMate, fromMate, decisionIndex] : [toMe, decisionIndex];
+    });
+  });
+}
 export const HINT = {
   serve: '대각선 서비스 칸을 탭해요',
   shot: '상대 코트를 탭해요',
-  hands: '상대 코트를 탭해요',
+  hands: '네트 앞 발리 또는 바운드 백핸드',
   move: '앞이나 뒤, 설 곳을 탭해요',
 };
 $('#prog').innerHTML = DEC.map((d, i) => `<i class="${i && d.r !== DEC[i - 1].r ? 'gap' : ''}"></i>`).join(

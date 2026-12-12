@@ -5,17 +5,10 @@ import { showCode, showResult } from './view.js';
 import { $ } from '../util.js';
 
 const peek = $('#peek');
-const GROUP_NAMES = [
-  'D·H — #한방 #안정운영',
-  'D·Q — #한방 #빠른반응속도',
-  'K·H — #버티기 #안정운영',
-  'K·Q — #버티기 #빠른반응속도',
-];
 $('.grid', peek).innerHTML = Object.entries(TYPES)
   .map(
-    ([c, t], i) =>
-      (i % 8 ? '' : `<h4>${GROUP_NAMES[i / 8]}</h4>`) +
-      `<button type="button" data-code="${c}"><img src="assets/animals/${c}.webp" alt="" loading="lazy"><b>${showCode(c)}</b><small>${t.nick}</small><small class="an">${ANIMAL[c][0]}</small></button>`,
+    ([c, t]) =>
+      `<button type="button" data-code="${c}"><img src="assets/animals/${c}.png" alt="" loading="lazy"><b>${showCode(c)}</b><small>${t.nick}</small><small class="an">${ANIMAL[c][0]}</small></button>`,
   )
   .join('');
 $('.grid', peek).onclick = (e) => {
@@ -26,8 +19,8 @@ $('.grid', peek).onclick = (e) => {
   clearPhase();
   for (const s of ['#start', '#hud', '#report']) $(s).hidden = true;
   showResult({
-    L: { dk: c[0], sf: c[1], qh: c[2], nb: c[3], lw: c[4] },
-    P: { dk: 70, sf: 70, qh: 70, nb: 70, lw: 70 },
+    L: { nb: c[0], dc: c[1], ar: c[2], sq: c[3] },
+    P: { nb: 70, dc: 70, ar: 70, sq: 70 },
   });
 };
 $('.x', peek).onclick = () => peek.close();

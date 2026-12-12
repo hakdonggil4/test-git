@@ -38,7 +38,6 @@ import {
 import { burst, confetti, footprint, impact, ring, tapRipple } from './effects.js';
 import {
   addHit,
-  dockQ,
   hideBottom,
   powsEl,
   qcard,
@@ -48,17 +47,16 @@ import {
   setTurn,
   shotName,
   shots,
-  showQ,
+  showPlayCue,
   subEl,
   toast,
   turnEl,
 } from './hud.js';
 import { DEC, HINT, RALLIES, formation } from './scenario.js';
+import { handsAction, handsContactPlan, handsGesture, handsTarget } from './hands.js';
+import { recordPlay } from './personality.js';
 import {
   S,
-  SERVE_PTS,
-  TAG_PTS,
-  add,
   classify,
   contactH,
   flight,
@@ -67,11 +65,10 @@ import {
   overNet,
   popTo,
   shotOf,
-  shotPts,
   validShot,
 } from './scoring.js';
 import { showReport } from '../result/report.js';
-import { $, buzz, easeOut, hud, nextTap, resetSpeed, skipTap, sleep, tween, wait } from '../util.js';
+import { $, buzz, easeOut, hud, resetSpeed, skipTap, sleep, tween, wait } from '../util.js';
 
 export let phase = null,
   aim = null,
@@ -87,16 +84,16 @@ svg.addEventListener('pointerdown', (e) => {
     skipTap();
     return;
   }
-  if (!phase) return;
+  if (!phase || phase === 'hands') return;
   svg.setPointerCapture(e.pointerId);
   tapRipple(e.clientX, e.clientY);
   aimAt(pick(e), false);
 });
 svg.addEventListener('pointermove', (e) => {
-  if (phase && phase !== 'auto' && svg.hasPointerCapture(e.pointerId)) aimAt(pick(e), false);
+  if ((phase === 'aim' || phase === 'move') && svg.hasPointerCapture(e.pointerId)) aimAt(pick(e), false);
 });
 svg.addEventListener('pointerup', (e) => {
-  if (phase && phase !== 'auto' && svg.hasPointerCapture(e.pointerId)) aimAt(pick(e), true);
+  if ((phase === 'aim' || phase === 'move') && svg.hasPointerCapture(e.pointerId)) aimAt(pick(e), true);
 });
 hud.addEventListener('pointerdown', (e) => {
   if (phase === 'auto' && e.target.closest('#top, #board, #turn')) skipTap();
@@ -152,17 +149,14 @@ function aimAt(p, up) {
   }
 }
 
-const LV_SUB = { hands: ['막기', '맞받기'], lob: ['튀긴 뒤', '오버헤드'] };
-const TUTOR = 3,
-  WEAK = 0.25,
-  HARD = 0.7,
+const WEAK = 0.25,
   LONG = 0.6;
 let curDec = null,
   swipe = null,
   tut = null;
 
 const cutLock = (dec) => dec.kind !== 'serve' && contactH(dec, 0.5) >= 1.5;
-const stepHint = () => tut?.hint || '상자를 밀어서 쳐요. 짧게 밀면 약하게, 길게 밀면 강하게';
+const stepHint = () => tut?.hint || '위로 밀면 드라이브, 아래로 밀면 커트';
 function preview(p, c) {
   const dec = curDec,
     atp = isATP(dec, aim, p),
@@ -173,7 +167,13 @@ function preview(p, c) {
   trajEl.classList.remove('over');
 }
 function showPad() {
-  powsEl.innerHTML = `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
+  const hands = phase === 'hands';
+  powsEl.setAttribute('aria-label', hands
+    ? '네트 앞에서 가운데를 탭하면 발리, 아래 끝에서 위 끝까지 밀면 바운드 후 백핸드예요. 키보드는 Enter와 위 화살표를 사용해요.'
+    : '치기 상자 — 위로 밀면 드라이브, 아래로 밀면 커트. 짧게 밀면 약하게, 길게 밀면 강하게 쳐요.');
+  powsEl.innerHTML = hands
+    ? `<div class="sq glass hands"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="hands-guide" d="M50 0V100"/><line class="tr"/></svg><div class="hands-center" aria-hidden="true"><svg viewBox="0 0 64 64"><g transform="rotate(38 29 36)"><rect x="26" y="39" width="6" height="16" rx="3" fill="#f4f4f4"/><ellipse cx="29" cy="29" rx="12" ry="15" fill="#f4f4f4"/><ellipse cx="29" cy="29" rx="9" ry="12" fill="#74777d"/></g><circle cx="47" cy="17" r="6" fill="#c6ff1a"/><path d="M43 27l-3 3M49 28v4M39 22h-4" fill="none" stroke="#f4f4f4" stroke-width="2" stroke-linecap="round"/></svg></div><div class="hands-up">↑ 아래 끝에서 위 끝까지 · 백핸드</div>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`
+    : `<div class="sq glass"><span class="tl">↖ 드라이브</span><span class="bl">↙ 커트</span><svg viewBox="0 0 100 100" aria-hidden="true"><path class="cross" d="M50 0V100M0 50H100"/><line class="tr"/></svg>${tut?.demo ? `<i class="ghost ${tut.demo}"></i>` : ''}</div>`;
   if (aim && phase === 'aim') preview(WEAK, false);
 }
 function readSwipe(e) {
@@ -189,13 +189,12 @@ function readSwipe(e) {
     len,
     cut,
     lock,
-    p: len >= LONG && !lock ? HARD : WEAK,
+    p: lock ? 0.49 : Math.max(0, Math.min(0.999, (len - 0.12) / 0.96)),
     ok: len >= 0.12 && Math.abs(y - y0) >= len * 0.3,
   };
 }
 function drawSwipe(s) {
   const { x0, y0 } = swipe,
-    dec = curDec,
     sq = $('.sq', powsEl),
     u = (v) => (v * 100).toFixed(1);
   const tr = $('.tr', sq);
@@ -203,40 +202,39 @@ function drawSwipe(s) {
   tr.setAttribute('y1', u(y0));
   tr.setAttribute('x2', u(s.x));
   tr.setAttribute('y2', u(s.y));
+  tr.classList.toggle('drawing', s.len > 0.01);
   sq.dataset.k = s.ok ? (s.cut ? 'cut' : 'drive') : '';
-  if (!s.ok) {
-    setHint(s.len < 0.12 ? stepHint() : '대각선으로 밀어요');
-    return;
-  }
-  const hard = s.p >= 0.5,
-    note = s.lock
-      ? '높은 공은 커트로 강하게 못 쳐요'
-      : isATP(dec, aim, s.p)
-        ? 'ATP!'
-        : cur < TUTOR && isPop(dec, aim, s.p, s.cut)
-          ? '떠요'
-          : (LV_SUB[dec.kind === 'hands' ? 'hands' : dec.scene === 'lob' ? 'lob' : ''] || [])[+hard] || '';
-  setHint([`${hard ? '강하게' : '약하게'} ${s.cut ? '커트' : '드라이브'}`, note].filter(Boolean).join(' · '));
+  if (!s.ok) return;
   preview(s.p, s.cut);
 }
-const shotToast = (p, cut) => toast(`${p >= 0.5 ? '강하게' : '약하게'} ${cut ? '커트' : '드라이브'}!`, '', 800);
 function fire(p, cut) {
   $('.sq', powsEl)?.classList.add('fire');
   buzz(15);
   setAng(PL.me, (15 + 65 * p) * sgn(PL.me));
   onFire?.({ p, cut });
 }
+function fireHands(style) {
+  $('.sq', powsEl)?.classList.add('fire');
+  buzz(15);
+  setAng(PL.me, (style === 'backhand' ? 65 : 15) * sgn(PL.me));
+  onFire?.(handsAction(style));
+}
+function handsPointer(e) {
+  const { r, x0, y0 } = swipe;
+  return { x0, y0, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+}
 powsEl.addEventListener('pointerdown', (e) => {
   const sq = e.target.closest('.sq');
-  if (!sq || phase !== 'aim') return;
+  if (!sq || (phase !== 'aim' && phase !== 'hands')) return;
   e.preventDefault();
-  if (!aim) {
+  if (phase === 'aim' && !aim) {
     setHint('먼저 보낼 곳을 탭해 주세요', true);
     buzz(10);
     return;
   }
   const r = sq.getBoundingClientRect();
   swipe = { r, id: e.pointerId, x0: (e.clientX - r.left) / r.width, y0: (e.clientY - r.top) / r.height };
+  $('.tr', sq).classList.remove('drawing');
   sq.classList.add('on');
   try {
     sq.setPointerCapture(e.pointerId);
@@ -248,13 +246,27 @@ addEventListener(
   (e) => {
     if (swipe?.id === e.pointerId) {
       e.preventDefault();
-      drawSwipe((swipe.s = readSwipe(e)));
+      if (phase === 'hands') {
+        const pos = handsPointer(e), tr = $('.tr', powsEl);
+        for (const [key, value] of Object.entries({ x1: pos.x0, y1: pos.y0, x2: pos.x, y2: pos.y }))
+          tr.setAttribute(key, (value * 100).toFixed(1));
+        tr.classList.toggle('drawing', Math.hypot(pos.x - pos.x0, pos.y - pos.y0) > 0.01);
+      } else drawSwipe((swipe.s = readSwipe(e)));
     }
   },
   { passive: false },
 );
 addEventListener('pointerup', (e) => {
   if (swipe?.id !== e.pointerId) return;
+  if (phase === 'hands') {
+    const style = handsGesture(handsPointer(e));
+    swipe = null;
+    if (style) return fireHands(style);
+    showPad();
+    setHint('가운데를 탭하거나 아래 끝에서 위 끝까지 밀어 주세요', true);
+    buzz(10);
+    return;
+  }
   const s = swipe.s?.ok ? swipe.s : readSwipe(e);
   swipe = null;
   if (phase !== 'aim') return;
@@ -271,10 +283,18 @@ addEventListener('pointercancel', (e) => {
 
 addEventListener('keydown', (e) => {
   if (!phase || phase === 'auto' || e.repeat) return;
-  if (phase === 'aim' && aim && /^[1-4]$/.test(e.key)) {
-    const cut = e.key > '2',
-      hard = e.key === '2' || e.key === '4';
-    fire(hard && !(cut && cutLock(curDec)) ? HARD : WEAK, cut);
+  if (phase === 'hands') {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      fireHands(e.key === 'ArrowUp' ? 'backhand' : 'tap');
+    }
+    return;
+  }
+  if (phase === 'aim' && aim && /^[0-9]$/.test(e.key)) {
+    const n = e.key === '0' ? 10 : Number(e.key),
+      cut = n > 5,
+      strength = ((n - 1) % 5 + 0.5) / 5;
+    fire(cut && cutLock(curDec) ? Math.min(strength, 0.49) : strength, cut);
   }
   const step = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, -0.3], ArrowDown: [0, 0.3] }[e.key];
   if (step) {
@@ -524,68 +544,52 @@ async function runDecision(i) {
   phase = 'auto';
   hideBottom();
   hideAim();
-  const inc = dec.kind !== 'move' && CR.inc?.mod ? CR.inc : null,
-    title = inc ? `${inc.say}. ${dec.kind === 'hands' ? '어떻게 받을까요?' : '어디로 보낼까요?'}` : dec.cap,
-    chips = inc ? [...inc.info, ...dec.info] : [...dec.info, ...(dec.ball || [])];
+  if (dec.kind === 'hands') await moveToVolleyPosition();
+  const title = dec.cap;
   setTurn('me', {
     no: dec.kind === 'move' ? '자리 잡기' : shotName(CR.hits + 1),
     title,
-    chips,
-    mp: !!dec.mult,
+    chips: [],
+    mp: false,
   });
-  showQ(i, title, !!dec.mult);
   const reg = () => (dec.kind === 'move' ? REG.move : aimReg());
-  await camTo(dec.kind === 'move' ? REG.move : dec.view || REG.full, 600);
-  if (dec.mult) {
-    buzz([30, 40, 30]);
-  }
-  await Promise.race([wait(dec.mult ? 1500 : 1000), nextTap()]);
-  resetSpeed();
-  await dockQ();
-  setHint(i === TUTOR ? '이제부터는 공이 떠도 미리 알려 주지 않아요' : HINT[dec.kind]);
+  setHint(HINT[dec.kind]);
   turnEl.classList.add('mini');
-  await camTo(reg(), 450);
-  if (dec.kind === 'serve' || dec.kind === 'shot') await doShot(dec, i);
-  else if (dec.kind === 'hands') await doHands(dec);
-  else await doMove(dec);
+  const cue = showPlayCue(title, i + 1, DEC.length);
+  camTo(reg(), 450);
+  if (await cue) await camTo(reg(), 0);
+  const action = dec.kind === 'move' ? await doMove() :
+    dec.kind === 'hands' ? await doHands(dec) : await doShot(dec);
+  recordPlay(S, dec.question.id, { ...action, kind: dec.kind }, { kitchen: KL, baseline: L2, halfWidth: W2 });
   phase = 'auto';
   hideBottom();
   qcard.hidden = true;
 }
-async function doShot(dec, i) {
+async function doShot(dec) {
   phase = 'aim';
   showZone(dec.kind);
-  const { p, cut: c } = await new Promise((r) => {
-    onFire = r;
-  });
+  const action = await new Promise((r) => { onFire = r; });
+  const { p, cut: c } = action;
   onFire = null;
   phase = 'auto';
   const shot = shotOf(p, c),
     opp = oppPos(),
-    tags = classify(aim.x, aim.z, aim.body, dec, shot, opp),
-    mult = dec.mult || 1;
+    tags = classify(aim.x, aim.z, aim.body, dec, shot, opp);
   const atp = isATP(dec, aim, p),
     pop = !atp && isPop(dec, aim, p, c);
   if (pop) tags.push('pop');
-  add(shotPts(p, c), mult);
-  for (const t of tags) add((dec.kind === 'serve' ? SERVE_PTS : TAG_PTS)[t] || {}, mult);
-  if (dec.scene === 'lob') add(p >= 0.5 ? { L: 2 } : { W: 2 });
-  if (CR.hits === 2) add(p < 0.5 ? { N: 1 } : { B: 1 });
-  if (dec.scene === 'wide') add(atp || aim.x < 0 ? { L: 2 } : { W: 2 });
-  if (dec.mult) add(Math.abs(aim.x) >= W2 - 1 ? { L: 2 } : { W: 2 }, mult);
   S.shots.push(shot);
   S.taps.push({ x: aim.x, z: aim.z });
   if (dec.kind !== 'serve') S.shotTags.push(tags);
-  if (dec.mult) S.mpDK = p >= 0.5 ? 'D' : 'K';
   dec.last = CR.last = { shot, tags };
   CR.fresh = true;
-  await wait(120);
   hideBottom();
+  hideAim();
+  await wait(120);
   if (dec.scene) await runTo(dec, p, atp);
   B.held = null;
   await follow(PL.me);
   impact(p >= 0.5, B);
-  shotToast(p, c);
   addHit(PL.me, CR);
   camTo(REG.full, 800);
   const to = pop ? popTo(aim, CR.hits) : aim,
@@ -593,36 +597,60 @@ async function doShot(dec, i) {
   await myFly(to, pop ? { ...f, y: to.y } : f, dec.kind === 'serve' ? PL[formation(CR).rcv] : null);
   if (atp) await toast('ATP!', '네트 기둥을 돌아 꽂았어요', 1000, 'good big');
   await wait(500);
+  return { p, cut: c, x: aim.x, z: aim.z, tags };
+}
+function prepareHandsPad() {
+  phase = 'hands';
+  hideAim();
+  showPad();
+  shots.hidden = false;
+  setHint(tut?.hint || HINT.hands);
+  camTo(aimReg(), 350);
+}
+async function moveToVolleyPosition() {
+  const me = PL.me, target = clampSide(me, standFor(me, B));
+  // Feet stay outside the non-volley zone and close to its line.
+  target[1] = Math.max(KL + 0.18, Math.min(KL + 0.65, target[1]));
+  if (Math.hypot(target[0] - me.x, target[1] - me.z) > 0.03) await walk(me, target, 380);
+}
+async function playHandsContact(style) {
+  const me = PL.me, { bounce, hit } = handsContactPlan(style, B, { kitchen: KL, baseline: L2 });
+  B.held = null;
+  if (bounce) {
+    const start = { x: B.x, y: B.y, z: B.z };
+    await tween(360, (k) => setBall(arcPos(start, bounce, 0, k)));
+    ring(bounce.x, bounce.z);
+    await Promise.all([
+      walk(me, clampSide(me, standFor(me, hit)), 360),
+      tween(360, (k) => setBall(arcPos(bounce, hit, 0.12, easeOut(k)))),
+    ]);
+  }
+  await swing(me);
+  impact(style === 'backhand', B);
 }
 async function doHands(dec) {
-  phase = 'aim';
-  showZone('shot');
-  const { p, cut: c } = await new Promise((r) => {
-    onFire = r;
-  });
+  prepareHandsPad();
+  const action = await new Promise((r) => { onFire = r; });
+  const { p, cut: c, handsStyle } = action,
+    target = handsTarget();
   onFire = null;
   phase = 'auto';
   hideBottom();
+  hideAim();
   const opp = oppPos(),
-    block = p < 0.5;
-  const body = aim.body >= 0 || opp.some((o) => Math.hypot(aim.x - o[0], aim.z - o[1]) < 0.6);
-  if (block) add({ H: 2 });
-  else add(body ? { Q: 2, D: 1 } : { Q: 2 });
-  add({ [c ? 'S' : 'F']: 1 });
-  S.hands.push(block ? 'block' : 'counter');
-  const pop = isPop(dec, aim, p, c),
-    tags = [...(body ? ['body'] : []), ...(pop ? ['pop'] : [])];
-  CR.last = { shot: shotOf(p, c), tags, hands: block ? 'block' : 'counter' };
+    volley = handsStyle === 'tap';
+  const body = opp.some((o) => Math.hypot(target.x - o[0], target.z - o[1]) < 0.6);
+  S.hands.push(handsStyle);
+  const tags = body ? ['body'] : [];
+  CR.last = { shot: shotOf(p, c), tags, hands: volley ? 'block' : 'counter' };
   CR.fresh = true;
-  B.held = null;
-  await swing(PL.me);
-  impact(!block, B);
-  shotToast(p, c);
+  camTo(REG.full, 350);
+  await playHandsContact(handsStyle);
   addHit(PL.me, CR);
-  const to = pop ? popTo(aim, CR.hits) : aim,
-    f = flight(dec, to, p, c, pop);
-  await myFly(to, pop ? { ...f, y: to.y } : f);
+  const f = flight(dec, target, p, c, false);
+  await myFly(target, f);
   await wait(250);
+  return { p, cut: c, handsStyle, x: target.x, z: target.z, tags };
 }
 
 function runSpot(dec, p, atp) {
@@ -661,14 +689,11 @@ async function runTo(dec, p, atp) {
 async function doMove() {
   phase = 'move';
   showZone('move');
-  const p = await new Promise((r) => {
-    onAim = r;
-  });
+  const p = await new Promise((r) => { onAim = r; });
   onAim = null;
   phase = 'auto';
   hideBottom();
-  const d = p.z;
-  add(d < MID ? { N: 2 } : { B: 2 });
+  hideAim();
   S.moves.push({ x: p.x, z: p.z });
   const me = PL.me,
     x0 = me.x,
@@ -677,12 +702,8 @@ async function doMove() {
     footprint(x0 + ((p.x - x0) * s) / 6 + (s % 2 ? 0.08 : -0.08), z0 + ((p.z - z0) * s) / 6, s);
   buzz(10);
 
-  const mate = PL.mate;
-  await Promise.all([
-    walk(me, [p.x, Math.max(KL + 0.15, p.z)], 650),
-    walk(mate, [mate.x, Math.max(2.45, Math.min(6.9, p.z))], 750),
-  ]);
-  hideAim();
+  await walk(me, [p.x, Math.max(KL + 0.15, p.z)], 650);
+  return p;
 }
 
 async function finish(R) {
@@ -772,7 +793,7 @@ const TUT_STEPS = [
     hard: false,
     demo: 'cut',
     hint: '같은 방향으로 짧게 밀어요. 약하게 커트!',
-    done: ['준비 끝!', '약한 커트는 더 크게 휘어요. 이제 경기를 시작해요'],
+    done: ['좋아요!', '이제 빠른 공을 받아치는 방법도 연습해요'],
   },
 ];
 async function tutorial() {
@@ -780,17 +801,42 @@ async function tutorial() {
   cur = 0;
   hud.classList.add('tut');
   const me = PL.me,
-    pos = { me: [1.3, 2.55], mate: [-1.3, 2.55], a: [-1.3, -2.45], b: [1.3, -2.45] };
-  for (const st of TUT_STEPS) {
+    pos = { me: [1.3, 6.2], mate: [-1.3, 2.55], a: [-1.3, -6.7], b: [1.3, -2.45] };
+  async function receiveServe() {
     for (const [k, p] of Object.entries(pos)) {
       [PL[k].x, PL[k].z] = p;
       setAng(PL[k], 0);
       place(PL[k]);
     }
-    showBall(true);
-    B.held = me;
     aim = null;
+    phase = 'auto';
+    hideBottom();
+    hideAim();
+    B.held = PL.a;
+    showBall(true);
+    setHint('상대의 서브가 들어와요');
+    camTo(REG.full, 400);
+    await swing(PL.a);
+    B.held = null;
+    await flyTo(padPt(me, 0.7), { bounce: [1.2, 5.0], h: 1.4, ms: 1000 });
+  }
+  async function receiveNetAttack() {
+    await receiveServe();
+    setHint('리턴을 넘기고 네트 앞으로 이동해요');
+    camTo(REG.full, 400);
+    await swing(me);
+    await myFly({ x: -1.2, z: -4.4 }, { h: 1.1, ms: 850, y: 0.09 }, PL.a);
+    // The return bounces before the opponent replies, then we approach the
+    // non-volley line for the fast exchange.
+    await reach(PL.a);
+    await swing(PL.a);
+    const ready = [1.15, KL + 0.3],
+      contact = { x: ready[0] + padX(me), z: ready[1] - 0.14 * PS, y: 0.9 };
+    await Promise.all([walk(me, ready, 650), flyTo(contact, { h: 0.18, ms: 800 })]);
+  }
+  for (const st of TUT_STEPS) {
     tut = { hint: st.hint, demo: st.demo };
+    await receiveServe();
     phase = 'aim';
     showZone('shot');
     setHint('먼저 상대 코트를 탭해서 보낼 곳을 정해요');
@@ -817,10 +863,35 @@ async function tutorial() {
     hideBottom();
     await follow(me);
     impact(r.p >= 0.5, B);
-    shotToast(r.p, r.cut);
     const tags = classify(aim.x, aim.z, aim.body, TUT, shotOf(r.p, r.cut), oppPos());
     await myFly(aim, flight(TUT, aim, r.p, r.cut, false, tags, false));
-    await toast(st.done[0], st.done[1], 1100, 'good');
+    await toast(st.done[0], st.done[1], 1100, 'tutorial');
+  }
+  curDec = { kind: 'hands' };
+  for (const st of [
+    { style: 'tap', demo: 'handsTap', hint: '키친 밖에서 가운데를 탭해 발리해요', done: '좋아요! 공이 뜬 채로 발리했어요' },
+    { style: 'backhand', demo: 'handsUp', hint: '아래 끝에서 위 끝까지 밀어 바운드 후 백핸드!', done: '좋아요! 바운드 후 강하게 쳤어요' },
+  ]) {
+    tut = { hint: st.hint, demo: st.demo };
+    await receiveNetAttack();
+    await moveToVolleyPosition();
+    prepareHandsPad();
+    let action;
+    for (;;) {
+      action = await new Promise((resolve) => { onFire = resolve; });
+      if (action.handsStyle === st.style) break;
+      setHint(st.hint, true);
+      showPad();
+      buzz([20, 30, 20]);
+    }
+    onFire = null;
+    phase = 'auto';
+    hideBottom();
+    const target = handsTarget();
+    camTo(REG.full, 350);
+    await playHandsContact(action.handsStyle);
+    await myFly(target, flight(curDec, target, action.p, false, false, [], false));
+    await toast(st.done, st.style === 'backhand' ? '준비 끝! 이제 경기를 시작해요' : '이번에는 백핸드를 연습해요', 1100, 'tutorial');
   }
   tut = null;
   hideAim();

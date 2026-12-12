@@ -27,7 +27,6 @@ svg.innerHTML = `
 <path class="lines" d="M${-W2} ${-L2}H${W2}V${L2}H${-W2}Z M${-W2} ${-KL}H${W2} M${-W2} ${KL}H${W2} M0 ${KL}V${L2} M0 ${-KL}V${-L2}"/>
 <rect id="zone" style="display:none"/>
 <g id="zoneMid" style="display:none"><line x1="${-W2}" y1="${MID}" x2="${W2}" y2="${MID}"/>${zl((KL + MID) / 2, '앞')}${zl((MID + L2) / 2, '뒤')}</g>
-<g id="zoneOpp" style="display:none"><line x1="${-W2}" y1="-4.5" x2="${W2}" y2="-4.5"/>${zl(-KL / 2, '키친')}${zl(-(KL + 4.5) / 2, '앞')}${zl(-(4.5 + L2) / 2, '뒤')}</g>
 <g id="marks"></g>
 <rect class="netsh" x="-3.35" y="0" width="6.7" height=".12"/>
 <path class="netbg" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/><path class="mesh" d="M-3.35 0V-.411Q0 -.367 3.35 -.411V0Z"/>
@@ -95,7 +94,7 @@ function dress(p) {
        <circle cx="-.08" cy="-.625" r=".02" fill="#ff7a8a" opacity=".35"/><circle cx=".08" cy="-.625" r=".02" fill="#ff7a8a" opacity=".35"/>
        <path d="M-.03 -.612Q0 -.594 .03 -.612" fill="none" stroke="#1d1d1f" stroke-width=".013" stroke-linecap="round"/>`;
   const collar = p.team === 'us' ? 'M-.06 -.552Q0 -.535 .06 -.552' : 'M-.05 -.556L0 -.512L.05 -.556';
-  p.g.innerHTML = `<ellipse class="halo" rx=".46" ry=".2" stroke="${c}"/><ellipse rx=".24" ry=".08" fill="rgba(0,0,0,.32)"/>
+  p.g.innerHTML = `<ellipse class="halo" rx=".46" ry=".2" stroke="${c}"/>
     ${leg(-0.055)}${leg(0.055)}
     <g class="bob">
       <rect x="-.13" y="-.34" width=".26" height=".12" rx=".045" fill="#2a2a2a"/>
@@ -179,7 +178,10 @@ function drawBall() {
   bsh.setAttribute('cx', B.x.toFixed(3));
   bsh.setAttribute('cy', B.z.toFixed(3));
   bsh.style.opacity = (0.35 * (1 - Math.min(B.y / 3, 0.7))).toFixed(2);
-  const tall = B.vis && B.y > 0.7;
+  // A carried ball follows the paddle, so a ground shadow underneath it looks
+  // like a stray black stroke while the player is walking.
+  bsh.style.display = B.vis && !B.held ? '' : 'none';
+  const tall = B.vis && !B.held && B.y > 0.7;
   hline.style.display = tall ? '' : 'none';
   if (tall) {
     hline.setAttribute('x1', B.x.toFixed(3));
@@ -198,7 +200,8 @@ export function setBall(p) {
 }
 export function showBall(v) {
   B.vis = v;
-  ballEl.style.display = bsh.style.display = v ? '' : 'none';
+  ballEl.style.display = v ? '' : 'none';
+  bsh.style.display = v && !B.held ? '' : 'none';
   if (!v) hline.style.display = 'none';
   if (!v) {
     hist.length = 0;
@@ -230,8 +233,7 @@ export function arcPos(a, b, h, k, via) {
 export const trajEl = $('#traj', svg),
   markEl = $('#aimMark', svg),
   zoneEl = $('#zone', svg),
-  midEl = $('#zoneMid', svg),
-  oppEl = $('#zoneOpp', svg);
+  midEl = $('#zoneMid', svg);
 export function showZone(kind) {
   const [x, y, width, height] =
     kind === 'serve'
@@ -243,7 +245,6 @@ export function showZone(kind) {
   zoneEl.setAttribute('class', kind === 'move' ? 'move' : '');
   zoneEl.style.display = '';
   midEl.style.display = kind === 'move' ? '' : 'none';
-  oppEl.style.display = kind === 'move' ? 'none' : '';
 }
 export function drawTraj(a, b, via) {
   const pt = (p) => `${p.x.toFixed(3)} ${(p.z - p.y * HK).toFixed(3)}`;
@@ -281,8 +282,7 @@ function insets() {
   let top = 14,
     bot = 14;
   if (!hud.hidden) {
-    const t = $('#turn').hidden ? $('#board') : $('#turn');
-    top = t.getBoundingClientRect().bottom - r.top + 10;
+    top = $('#top').getBoundingClientRect().bottom - r.top + 10;
     const vis = [...$('#bottom').children].filter((e) => !e.hidden),
       base = vis.find((e) => e.id === 'shots') || vis[0];
     if (base) bot = r.bottom - base.getBoundingClientRect().top + 10;

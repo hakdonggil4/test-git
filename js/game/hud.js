@@ -1,6 +1,5 @@
 import { COLOR, INI, NAME, PL, midEl, zoneEl } from './court.js';
-import { DEC } from './scenario.js';
-import { $, $$, REDUCE, app, buzz, wait } from '../util.js';
+import { $, $$, REDUCE, wait } from '../util.js';
 
 export const turnEl = $('#turn'),
   hint = $('#hint'),
@@ -8,7 +7,9 @@ export const turnEl = $('#turn'),
   powsEl = $('#pows'),
   toastEl = $('#toast');
 export function setHint(t, warn) {
-  hint.hidden = !t;
+  // Keep tutorial guidance and actionable errors, but don't cover the court
+  // with the ordinary gesture description while the control box is open.
+  hint.hidden = !t || (!shots.hidden && !$('#hud').classList.contains('tut') && !warn);
   hint.textContent = t || '';
   hint.classList.remove('warn');
   if (warn) {
@@ -34,27 +35,88 @@ export async function toast(main, sub, ms = 1000, tone = '') {
   if (id === toastId) toastEl.hidden = true;
 }
 
-export const qbig = $('#qbig'),
-  qcard = $('#qcard'),
-  subEl = $('#sub');
-export function showQ(i, title, mp) {
-  const n = `<b>Q${i + 1}</b><small>/${DEC.length}</small>`;
-  qbig.className = mp ? 'mp' : '';
-  qbig.innerHTML = `<div class="qn">${n}</div><div class="qt">${title}</div>`;
-  qbig.hidden = false;
-  qcard.className = mp ? 'mp' : '';
-  qcard.innerHTML = `<span class="qn">${n}</span><span>${title}</span>`;
-  qcard.hidden = true;
-  subEl.hidden = true;
-  app.classList.add('cine');
-  buzz(15);
+export const qcard = $('#qcard'),
+  subEl = $('#sub'),
+  qintro = $('#qintro');
+
+function fitQuestionCard() {
+  if (qcard.hidden) return;
+  const question = $('.cue-question', qcard);
+  if (!question?.firstChild) return;
+  // Measure at the available width first, then remove the unused space left
+  // beside the longest rendered line without changing where it wraps.
+  qcard.style.width = '';
+  const range = document.createRange();
+  range.selectNodeContents(question);
+  const lines = [...range.getClientRects()];
+  if (!lines.length) return;
+  const unused = question.getBoundingClientRect().width - Math.max(...lines.map((line) => line.width));
+  if (unused > 1) qcard.style.width = `${Math.ceil(qcard.getBoundingClientRect().width - unused + 1)}px`;
 }
-export async function dockQ() {
-  qbig.classList.add('out');
-  app.classList.remove('cine');
-  await wait(280);
-  qbig.hidden = true;
+addEventListener('resize', fitQuestionCard);
+document.fonts?.addEventListener('loadingdone', fitQuestionCard);
+
+export function showPlayCue(title, current, total) {
+  const cardNumber = document.createElement('span');
+  cardNumber.className = 'cue-number';
+  cardNumber.textContent = `${current} / ${total}`;
+  const cardQuestion = document.createElement('span');
+  cardQuestion.className = 'cue-question';
+  cardQuestion.textContent = title;
+  qcard.replaceChildren(cardNumber, cardQuestion);
   qcard.hidden = false;
+  fitQuestionCard();
+
+  const panel = document.createElement('div');
+  panel.className = 'cue-panel';
+  const number = document.createElement('div');
+  number.className = 'cue-number';
+  number.textContent = `상황 ${current} / ${total}`;
+  const question = document.createElement('p');
+  question.className = 'cue-question';
+  question.textContent = title;
+  const countdown = document.createElement('button');
+  countdown.type = 'button';
+  countdown.className = 'cue-countdown';
+  countdown.setAttribute('aria-label', '화면을 두 번 눌러 바로 플레이');
+  countdown.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="cue-ring-track" cx="32" cy="32" r="28"/><circle class="cue-ring-progress" cx="32" cy="32" r="28" pathLength="100"/></svg><span class="cue-count" aria-hidden="true">3</span>`;
+  const hint = document.createElement('span');
+  hint.className = 'cue-hint';
+  hint.textContent = '화면을 두 번 눌러 바로 시작';
+  panel.append(number, question, countdown, hint);
+  qintro.replaceChildren(panel);
+  qintro.classList.remove('exit');
+  qintro.hidden = false;
+  subEl.hidden = true;
+  const count = $('.cue-count', countdown);
+  return new Promise((resolve) => {
+    let armed = false, closing = false;
+    const timers = [
+      setTimeout(() => { if (!armed) count.textContent = '2'; }, 1000),
+      setTimeout(() => { if (!armed) count.textContent = '1'; }, 2000),
+    ];
+    const handleClick = () => {
+      if (armed) return finish(true);
+      armed = true;
+      count.textContent = '→';
+      countdown.setAttribute('aria-label', '화면을 한 번 더 눌러 바로 플레이');
+      hint.textContent = '화면을 한 번 더 누르면 시작';
+    };
+    const finish = (skipped) => {
+      if (closing) return;
+      closing = true;
+      timers.forEach(clearTimeout);
+      qintro.removeEventListener('click', handleClick);
+      countdown.disabled = true;
+      qintro.classList.add('exit');
+      setTimeout(() => {
+        qintro.hidden = true;
+        resolve(skipped);
+      }, 200);
+    };
+    timers.push(setTimeout(() => finish(false), 3000));
+    qintro.addEventListener('click', handleClick);
+  });
 }
 
 function showSub(key, text) {

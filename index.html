@@ -19,25 +19,26 @@
   </head>
   <body>
     <div id="app">
+      <div id="splash" aria-hidden="true"><img src="Union.png" alt="" /></div>
       <svg id="court" role="img" aria-label="코트를 위에서 본 모습 — 위가 상대 코트, 아래가 우리 코트"></svg>
       <div id="fxl"></div>
 
       <section id="start" class="screen">
         <div class="sheet glass">
-          <div class="logo">PBTI</div>
-          <div class="lead">피클볼 한 게임 치면<br />내 유형과 맞는 패들을 알려 드려요</div>
+          <div class="brand-header"><div class="logo">PBTI</div><img class="brand-mark" src="Union.png" alt="팀 로고" /></div>
+          <div class="powered-by">Powered by 김건우</div>
+          <div class="lead">코트에서 직접 플레이하면<br />내 유형과 맞는 패들을 알려 드려요</div>
           <button class="primary breathe" id="go">경기 시작하기</button>
         </div>
         <div class="sheet glass" id="ask" hidden>
           <div class="lead">튜토리얼 먼저 해 볼까요?</div>
-          <p class="sub">치는 방법을 두 번만 연습하고 시작해요</p>
+          <p class="sub">코트에서 공을 치는 방법을 연습해요</p>
           <button class="primary" id="tutGo">해 볼게요</button>
           <button class="skip" id="tutSkip">바로 시작할게요</button>
         </div>
       </section>
 
       <div id="hud" hidden>
-        <div id="cine" aria-hidden="true"></div>
         <div id="top">
           <div id="prog" aria-hidden="true"></div>
           <div id="board" class="glass">
@@ -63,18 +64,18 @@
           <div id="sub" hidden></div>
         </div>
         <div id="toast" hidden></div>
-        <div id="qbig" hidden aria-live="polite"></div>
         <div id="bottom">
           <div id="hint" class="glass" hidden></div>
           <div id="shots" hidden>
             <div
               id="pows"
               role="group"
-              aria-label="치기 상자 — 오른쪽 아래에서 왼쪽 위로 밀면 드라이브, 오른쪽 위에서 왼쪽 아래로 밀면 커트, 짧게 밀면 약하게 길게 밀면 강하게. 키보드 1 · 2는 드라이브 약하게 · 강하게, 3 · 4는 커트 약하게 · 강하게"
+              aria-label="치기 상자 — 위로 밀면 드라이브, 아래로 밀면 커트. 짧게 밀면 약하게, 길게 밀면 강하게 쳐요. 키보드 1부터 5는 드라이브, 6부터 0은 커트이며 숫자가 커질수록 강해져요."
             ></div>
           </div>
         </div>
         <div class="flash"></div>
+        <div id="qintro" hidden aria-live="polite" aria-atomic="true"></div>
       </div>
 
       <section id="report" class="screen scroll" hidden></section>
@@ -100,8 +101,12 @@
           <h3>결과 미리 보기</h3>
           <button type="button" class="x">닫기</button>
         </div>
-        <p class="sub">F9로 열고 닫아요. 누르면 그 유형 결과 화면으로 가요(모든 축 70%)</p>
         <div class="grid"></div>
+      </dialog>
+      <dialog id="savePreview" aria-labelledby="savePreviewTitle">
+        <div class="save-preview-head"><h3 id="savePreviewTitle">이미지 저장</h3><button type="button" class="save-preview-close">닫기</button></div>
+        <p>이미지를 길게 눌러 사진에 저장해 주세요.</p>
+        <img alt="저장할 PBTI 결과 이미지" />
       </dialog>
     </div>
   </body>

@@ -24,7 +24,7 @@ function card(withPic) {
   g.translate(0, 60);
   const im = RESULT.pic;
   if (withPic && im.complete && im.naturalWidth) {
-    const k = Math.min(560 / im.naturalWidth, 250 / im.naturalHeight),
+    const k = Math.min(700 / im.naturalWidth, 312.5 / im.naturalHeight),
       w = im.naturalWidth * k,
       h = im.naturalHeight * k;
     const glow = g.createRadialGradient(540, 352, 0, 540, 352, 230);
@@ -125,11 +125,79 @@ async function note(text) {
   await sleep(1600);
   e.remove();
 }
-$('#save').onclick = () => {
-  const a = document.createElement('a');
-  a.href = shareCard().toDataURL('image/png');
-  a.download = `PBTI-${RESULT.code}.png`;
+const saveButton = $('#save'), preview = $('#savePreview');
+let prepared = null, preparation = 0;
+function showSavePreview(data) {
+  $('img', preview).src = data;
+  if (!preview.open) {
+    if (typeof preview.showModal === 'function') preview.showModal();
+    else preview.setAttribute('open', '');
+  }
+}
+$('.save-preview-close', preview).onclick = () => {
+  if (typeof preview.close === 'function') preview.close();
+  else preview.removeAttribute('open');
+};
+
+// Prepare before the tap: iOS requires navigator.share to run directly inside
+// the user gesture, without waiting for an image decode or canvas conversion.
+addEventListener('pbti:result-ready', async () => {
+  const id = ++preparation, result = RESULT;
+  prepared = null;
+  saveButton.disabled = true;
+  saveButton.setAttribute('aria-busy', 'true');
+  try {
+    const ready = result.pic.complete ? Promise.resolve() :
+      typeof result.pic.decode === 'function' ? result.pic.decode().catch(() => {}) :
+        new Promise((resolve) => {
+          result.pic.addEventListener('load', resolve, { once: true });
+          result.pic.addEventListener('error', resolve, { once: true });
+        });
+    await Promise.race([ready, sleep(5000)]);
+    if (id !== preparation || result !== RESULT) return;
+    if (!result.pic.complete || !result.pic.naturalWidth) throw new Error('Result image not loaded');
+    const data = shareCard().toDataURL('image/png'),
+      raw = atob(data.split(',')[1]), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const blob = new Blob([bytes], { type: 'image/png' }), name = `PBTI-${result.code}.png`;
+    let file = null;
+    try { if (typeof File === 'function') file = new File([blob], name, { type: 'image/png' }); } catch {}
+    prepared = { result, data, blob, name, file };
+  } catch {
+    if (id === preparation) note('이미지를 준비하지 못했어요. 다시 시도해 주세요');
+  } finally {
+    if (id === preparation) {
+      saveButton.disabled = false;
+      saveButton.removeAttribute('aria-busy');
+    }
+  }
+});
+saveButton.onclick = () => {
+  if (!prepared || prepared.result !== RESULT) {
+    dispatchEvent(new Event('pbti:result-ready'));
+    return;
+  }
+  const { data, blob, name, file } = prepared,
+    ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) {
+    const payload = file && { files: [file], title: 'PBTI 결과' };
+    try {
+      if (payload && navigator.share && navigator.canShare?.(payload)) {
+        Promise.resolve(navigator.share(payload)).catch((error) => {
+          if (error?.name !== 'AbortError') showSavePreview(data);
+        });
+        return;
+      }
+    } catch {}
+    showSavePreview(data);
+    return;
+  }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url;
+  a.download = name;
   a.click();
-  note('이미지를 저장했어요');
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  note('이미지 다운로드가 시작됐어요');
 };
 $('#again').onclick = () => location.reload();

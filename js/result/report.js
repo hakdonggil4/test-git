@@ -10,7 +10,7 @@ export function showReport() {
   const hard = S.shots.filter((s) => s.startsWith('hard')).length,
     spin = S.shots.filter((s) => s.endsWith('spin')).length;
   const fwdN = S.moves.filter((m) => m.z < 2.6).length,
-    ctr = S.hands.filter((h) => h === 'counter').length;
+    ctr = S.hands.filter((h) => h === 'backhand').length;
   rp.innerHTML = `
     <h2>경기 리포트</h2>
     <div class="card glass rv"><h4>${S.rallies.length}랠리 — ${w}승 ${S.rallies.length - w}패</h4>
@@ -21,7 +21,7 @@ export function showReport() {
       <div><small>중 · 강으로 친 비율</small><b>${frac(hard, S.shots.length)}</b></div>
       <div><small>커트 쓴 비율</small><b>${frac(spin, S.shots.length)}</b></div>
       <div><small>네트 전진</small><b>${frac(fwdN, S.moves.length)}</b></div>
-      <div><small>손싸움</small><b>${S.hands.length}번 중 ${ctr}번 맞받기</b></div></div></div>
+      <div><small>빠른 공 대응</small><b>${S.hands.length}번 중 ${ctr}번 백핸드</b></div></div></div>
     <button class="primary breathe" id="toResult" style="flex:none">결과 보기</button>`;
   rp.hidden = false;
   rp.scrollTop = 0;
