@@ -17,7 +17,7 @@ $('.grid', peek).onclick = (e) => {
   const c = b.dataset.code;
   peek.close();
   clearPhase();
-  for (const s of ['#start', '#hud', '#report']) $(s).hidden = true;
+  for (const s of ['#start', '#hud']) $(s).hidden = true;
   showResult({
     L: { nb: c[0], dc: c[1], ar: c[2], sq: c[3] },
     P: { nb: 70, dc: 70, ar: 70, sq: 70 },

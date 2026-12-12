@@ -11,13 +11,13 @@ index.html
 css/
   base.css      토큰 · 공통 컴포넌트 · 화면
   game.css      코트 · HUD · 샷 입력
-  result.css    리포트 · 결과 · 미리 보기
+  result.css    결과 · 미리 보기
 js/
   main.js       진입점
   util.js       DOM · 트윈 · 진동
   data/         16유형 · 맞춤 패들, 닮은 동물
   game/         코트 렌더링, 효과, HUD, 경기 대본, 판정 · 점수, 경기 진행
-  result/       리포트, 결과 화면, 저장 이미지, F9 미리 보기
+  result/       결과 화면, 저장 이미지, F9 미리 보기
 assets/           투명 배경 동물 · 패들 이미지, 파비콘
 ```
 

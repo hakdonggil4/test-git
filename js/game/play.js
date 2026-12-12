@@ -67,7 +67,7 @@ import {
   shotOf,
   validShot,
 } from './scoring.js';
-import { showReport } from '../result/report.js';
+import { showResult } from '../result/view.js';
 import { $, buzz, easeOut, hud, resetSpeed, skipTap, sleep, tween, wait } from '../util.js';
 
 export let phase = null,
@@ -914,7 +914,8 @@ async function playGame(withTut) {
   phase = null;
   turnEl.hidden = subEl.hidden = true;
   setProg(DEC.length);
-  showReport();
+  hud.hidden = true;
+  showResult();
 }
 
 let attract = true;
